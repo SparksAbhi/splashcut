@@ -1,0 +1,16 @@
+*.dll
+*.exe
+*.pdb
+*.original
+*.sha256
+*.tmp
+*.bak
+*.rollback
+*.splashcut
+*.log
+*.zip
+.env*
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
