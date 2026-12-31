@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Seven customizable launch screens and a DIY splash maker for After Effects 2027 on Windows.">
+<meta name="description" content="Seven customizable launch screens and a DIY splash maker for compatible Windows versions of After Effects.">
 <title>Splashcut — After Effects splash screens</title>
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
@@ -66,14 +66,15 @@
 </section>
 <div id="byline"><label for="credit">Artwork by</label><input id="credit" maxlength="32" value="Splashcut" autocomplete="off" spellcheck="false"><span id="length">9 / 32 bytes</span><small>Preview only. Enter your credit in the Windows menu.</small></div>
 <section id="setup" hidden>
-<div class="intro"><span class="tag"><i></i> Setup &nbsp;/&nbsp; Windows</span><span>After Effects 2027 &nbsp; — &nbsp; 27.0.1.10 only</span></div>
-<div class="setup"><article><h1>Before you launch</h1><p>Check your build in Help → About After Effects. Use a clean, matching Windows installation. Other builds and unknown changes are refused.</p>
+<div class="intro"><span class="tag"><i></i> Setup &nbsp;/&nbsp; Windows</span><span>Windows x64 &nbsp; — &nbsp; Automatic detection</span></div>
+<div class="setup"><article><h1>Before you launch</h1><p>Press <b>T</b> in the launcher to test a detected installation on a disposable copy. Select a version by number or paste its folder.</p>
+<p>We tested switching and restoration on 27.0.1.10 and the resource layout on a customized 25.6.4.3 sample. A file check cannot guarantee startup. Other builds need a compatible layout and a clean Adobe original.</p>
 <p>Customizing the splash creates an unsigned local copy of AfterFXLib.dll. An update can replace it, and a managed PC may block it. Restore the original before updating.</p>
 <a href="https://github.com/SparksAbhi/splashcut#readme">Read the source and recovery guide ↗</a></article>
 <ol>
-<li><h2>Download and extract</h2><p>Get the ZIP above, inspect it and extract the entire folder. Keep the launcher and docs folder together.</p></li>
+<li><h2>Download and extract</h2><p>Get the ZIP above, inspect it and extract the entire folder. Keep the launcher, helper files and docs folder together.</p></li>
 <li><h2>Close the app</h2><p>Quit After Effects and its render processes. Open <b>Choose splash.cmd</b>. Protected folders may require Run as administrator.</p></li>
-<li><h2>Pick your design</h2><p>Choose 1–7 or press C for your own export. Paste the application folder or Support Files path. Enter the credit, review the path and confirm.</p></li>
+<li><h2>Pick your design</h2><p>Choose 1–7 or press C for your own export. Select the detected build or paste its path. Enter the credit, review the path and confirm.</p></li>
 <li><h2>Switch back anytime</h2><p>Choose R to restore the verified original from <b>Splashcut.original</b> in Support Files. Keep that file and <b>Splashcut.sha256</b> in place.</p></li>
 </ol></div>
 </section>

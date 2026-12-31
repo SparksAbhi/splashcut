@@ -1,15 +1,16 @@
-# Windows PowerShell 5.1. Build-specific resource layout for AE 27.0.1.10 x64.
+# Windows PowerShell 5.1. Find and validate each installation independently.
 [CmdletBinding()]
 param(
     [string]$InstallPath,
     [string]$Design,
     [string]$Credit = 'Splashcut',
     [string]$Pack,
+    [switch]$List,
     [switch]$CheckOnly,
     [switch]$Yes
 )
 $ErrorActionPreference = 'Stop'
-$stock = '478E84256763C15E1EA836E52CEE285121C9BF8F681EF8A49C3901DDF7296BA5'
+$knownStock = '478E84256763C15E1EA836E52CEE285121C9BF8F681EF8A49C3901DDF7296BA5'
 $themes = [ordered]@{
     wall = 'The Last Wall'
     august = 'August Line'
@@ -41,7 +42,7 @@ function Find-Library([string]$Folder) {
 
 function Show-Chooser {
     Write-Host ''
-    Write-Host '   S P L A S H C U T    /    AFTER EFFECTS    27.0.1.10' -ForegroundColor Cyan
+    Write-Host '   S P L A S H C U T    /    AFTER EFFECTS    WINDOWS x64' -ForegroundColor Cyan
     Write-Host '   ---------------------------------------------------' -ForegroundColor DarkGray
     Write-Host '   Choose what you see before the first frame.' -ForegroundColor White
     $n = 0
@@ -52,7 +53,8 @@ function Show-Chooser {
     }
     Write-Host ''
     Write-Host '   [C]  My .splashcut file     [G]  Gallery + prompt studio' -ForegroundColor Yellow
-    Write-Host '   [R]  Restore Adobe original [Q]  Quit' -ForegroundColor Gray
+    Write-Host '   [T]  Test compatibility     [R]  Restore Adobe original' -ForegroundColor Gray
+    Write-Host '   [Q]  Quit' -ForegroundColor Gray
     Write-Host ''
     do {
         $answer = (Read-Host '   Your pick').Trim()
@@ -60,22 +62,78 @@ function Show-Chooser {
             '^[1-7]$' { return @($themes.Keys)[[int]$answer-1] }
             '^c$' { return 'custom' }
             '^g$' { Start-Process -FilePath (Join-Path $PSScriptRoot 'docs\index.html') }
+            '^t$' { return 'test' }
             '^r$' { return 'restore' }
             '^q$' { return 'quit' }
         }
     } while ($true)
 }
 
-function Get-CreditBytes([string]$Name) {
-    $name = $Name.Trim()
-    $length = [Text.Encoding]::UTF8.GetByteCount($name)
-    if (!$name -or $length -gt 32 -or $name -match '[\p{C}=$]') {
-        throw 'Use 1 to 32 UTF-8 bytes. Control characters, = and $ are reserved.'
+function Get-Installations {
+    # Windows can register the app folder, its parent, or the executable itself.
+    $roots = @(
+        if (Test-Path -LiteralPath $config) { [IO.File]::ReadAllText($config) }
+        foreach ($view in 'HKLM:\SOFTWARE','HKLM:\SOFTWARE\WOW6432Node','HKCU:\SOFTWARE') {
+            (Get-ItemProperty -Path "$view\Adobe\After Effects\*" -ErrorAction SilentlyContinue).InstallPath
+            $windows = "$view\Microsoft\Windows\CurrentVersion"
+            (Get-ItemProperty -LiteralPath "$windows\App Paths\AfterFX.exe" -ErrorAction SilentlyContinue).'(default)'
+            Get-ItemProperty -Path "$windows\Uninstall\*" -ErrorAction SilentlyContinue |
+                Where-Object { $_.DisplayName -like 'Adobe After Effects*' } |
+                ForEach-Object { $_.InstallLocation }
+        }
+        Join-Path $env:ProgramFiles 'Adobe'
+    )
+    $found = foreach ($root in ($roots | Where-Object { $_ } | Select-Object -Unique)) {
+        $root = $root.Trim().Trim('"')
+        if ($root -notmatch '^[A-Za-z]:\\' -or !(Test-Path -LiteralPath $root -ErrorAction SilentlyContinue)) { continue }
+        $paths = @($root)
+        if (Test-Path -LiteralPath $root -PathType Container) {
+            $paths += (Get-ChildItem -LiteralPath $root -Directory -Filter 'Adobe After Effects*' -ErrorAction SilentlyContinue).FullName
+        }
+        foreach ($path in $paths) {
+            if (!$path -or $path -match '(?i)\bbeta\b') { continue }
+            try { $dll = Find-Library $path } catch { continue }
+            if (Test-Path -LiteralPath (Join-Path (Split-Path -LiteralPath $dll) 'AfterFX.exe') -PathType Leaf) {
+                $dll
+            }
+        }
     }
-    # Keep the localization field and its terminator within the original 56 bytes.
-    $key = '$$$/AE/AboutAE/About_ArtworkByArtist'
-    $field = $key.Substring(0, [Math]::Min($key.Length, 43 - $length)) + '=Artwork by ' + $name
-    return ,([Text.Encoding]::UTF8.GetBytes($field))
+    $found | Sort-Object -Unique
+}
+
+function Select-Installation {
+    $items = @(Get-Installations)
+    Write-Host ''
+    if (!$items.Count) { Write-Host '   No standard installation detected.' }
+    for ($i = 0; $i -lt $items.Count; $i++) {
+        $file = Get-Item -LiteralPath $items[$i]
+        Write-Host ('   [{0}]  After Effects {1}    {2}' -f ($i+1),$file.VersionInfo.FileVersion,$file.DirectoryName) -ForegroundColor Cyan
+    }
+    if ($List) { return }
+    if (!$interactive -and $items.Count -eq 1) { return $items[0] }
+    if (!$interactive) { throw 'Specify -InstallPath to select one installation.' }
+    $hint = if ($items.Count -eq 1) { 'Enter for 1, or paste another path' }
+            elseif ($items.Count) { 'Choose a number or paste a path' }
+            else { 'Paste the After Effects or Support Files path' }
+    $pick = (Read-Host "   $hint (Q to cancel)").Trim()
+    if (!$pick -and $items.Count -eq 1) { return $items[0] }
+    if ($pick -eq 'q') { return }
+    if ($pick -match '^[0-9]+$') {
+        if ([int]$pick -lt 1 -or [int]$pick -gt $items.Count) { throw 'Invalid installation number.' }
+        return $items[[int]$pick - 1]
+    }
+    if (!$pick) { throw 'Select one installation.' }
+    return $pick
+}
+
+function Assert-Original([string]$File, [string]$Hash) {
+    if ($Hash -eq $knownStock) { return }
+    $meta = [Diagnostics.FileVersionInfo]::GetVersionInfo($File)
+    $signature = Get-AuthenticodeSignature -LiteralPath $File
+    if ($meta.OriginalFilename -ne 'AfterFXLib.dll' -or $signature.Status -ne 'Valid' -or
+        $signature.SignerCertificate.GetNameInfo('SimpleName',$false) -notin 'Adobe Inc.','Adobe Systems Incorporated') {
+        throw 'Unknown or modified DLL. Select a clean Adobe-signed AfterFXLib.dll or restore the original with the previous tool.'
+    }
 }
 
 function Get-Pictures {
@@ -113,41 +171,6 @@ function Get-Pictures {
     }
 }
 
-function Set-Splash([byte[]]$Buffer) {
-    $label = Get-CreditBytes $Credit
-    [Array]::Clear($Buffer,27332408,56)
-    $label.CopyTo($Buffer,27332408)
-    # The new resource file is unsigned. The stock certificate is not copied.
-    [Array]::Clear($Buffer,512,8)
-    [Array]::Clear($Buffer,432,4)
-    $start = 46204920
-    $pos = $start
-    [Array]::Clear($Buffer,$start,3711661)
-    $entry = 36499976
-    foreach ($png in Get-Pictures) {
-        if ($pos + $png.Length -gt $start + 3711661) { throw 'Artwork exceeds the resource space. Reduce detail and export again.' }
-        $png.CopyTo($Buffer,$pos)
-        [BitConverter]::GetBytes([int]($pos+2098176)).CopyTo($Buffer,$entry)
-        [BitConverter]::GetBytes([int]$png.Length).CopyTo($Buffer,$entry+4)
-        $entry += 16
-        $pos = ($pos + $png.Length + 7) -band (-8)
-    }
-    if ($entry -ne 36500024) { throw 'Three images required.' }
-}
-
-function Get-Checksum([string]$File) {
-    if (-not ('Splashcut.ImageHelp' -as [type])) {
-        Add-Type -Namespace Splashcut -Name ImageHelp -MemberDefinition @'
-[System.Runtime.InteropServices.DllImport("imagehlp.dll", CharSet=System.Runtime.InteropServices.CharSet.Unicode, ExactSpelling=true)]
-public static extern int MapFileAndCheckSumW(string path, out uint stored, out uint computed);
-'@
-    }
-    [uint32]$stored = 0
-    [uint32]$sum = 0
-    if ([Splashcut.ImageHelp]::MapFileAndCheckSumW($File,[ref]$stored,[ref]$sum)) { throw 'Cannot calculate file checksum.' }
-    $sum
-}
-
 function Assert-Closed {
     if (Get-Process -Name AfterFX,AfterFXCom,aerender -ErrorAction SilentlyContinue) {
         throw 'Close After Effects and all render processes first.'
@@ -155,21 +178,27 @@ function Assert-Closed {
 }
 
 $interactive = !$Design
+trap {
+    if (!$interactive) { throw $_ }
+    Write-Host ('   ' + $_.Exception.GetBaseException().Message) -ForegroundColor Yellow
+    exit 1
+}
+$config = Join-Path $env:LOCALAPPDATA 'Splashcut\folder.txt'
+if ($List) { Select-Installation; return }
 if ($interactive) {
     $Design = Show-Chooser
     if ($Design -eq 'quit') { return }
+    if ($Design -eq 'test') { $Design = 'wall'; $CheckOnly = $true }
 }
 if (!$themes.Contains($Design) -and $Design -notin 'custom','restore') { throw 'Unknown design.' }
-$config = Join-Path $env:LOCALAPPDATA 'Splashcut\folder.txt'
 if (!$InstallPath) {
-    $default = Join-Path $env:ProgramFiles 'Adobe\Adobe After Effects 2027'
-    if (Test-Path -LiteralPath $config) { $default = [IO.File]::ReadAllText($config) }
-    Write-Host "   After Effects folder [$default]" -ForegroundColor Cyan
-    $InstallPath = Read-Host '   Paste a path or press Enter'
-    if (!$InstallPath) { $InstallPath = $default }
+    $InstallPath = Select-Installation
+    if (!$InstallPath) { return }
 }
 $target = Find-Library $InstallPath
 $folder = Split-Path -LiteralPath $target
+$version = [Diagnostics.FileVersionInfo]::GetVersionInfo($target).FileVersion
+Write-Host "   After Effects $version  /  $target" -ForegroundColor Cyan
 $backup = Join-Path $folder 'Splashcut.original'
 $marker = Join-Path $folder 'Splashcut.sha256'
 foreach ($path in $backup,$marker) {
@@ -179,59 +208,69 @@ foreach ($path in $backup,$marker) {
 }
 $current = Get-Digest $target
 $original = $target
-if ($current -ne $stock) {
-    if (!(Test-Path -LiteralPath $marker) -or $current -notin [IO.File]::ReadAllLines($marker)) {
-        throw 'Unknown or modified DLL. Requires the original Windows build 27.0.1.10 or a copy managed by Splashcut. No changes.'
+$stock = $current
+if (Test-Path -LiteralPath $backup) {
+    $stock = Get-Digest $backup
+    if ($current -ne $stock) {
+        if (!(Test-Path -LiteralPath $marker)) { throw 'Missing switch history. Check the original backup.' }
+        $history = [IO.File]::ReadAllLines($marker)
+        if ($history.Length -notin 2,3) { throw 'Invalid switch history. Check the original backup.' }
+        # Older releases wrote only two hashes and accepted exactly one stock build.
+        $bound = if ($history.Length -eq 2) { $knownStock } else { $history[2] }
+        if ($bound -ne $stock) { throw 'Original backup failed verification. No changes.' }
+        if ($current -notin $history[0,1] -or $version -ne [Diagnostics.FileVersionInfo]::GetVersionInfo($backup).FileVersion) {
+            throw 'Unknown or modified DLL, or Adobe updated this folder. Check the backup before switching.'
+        }
+        $original = $backup
     }
-    $original = $backup
 }
-if ((Test-Path -LiteralPath $backup) -and (Get-Digest $backup) -ne $stock) {
-    throw 'Original backup failed verification. No changes.'
-}
-$bytes = [IO.File]::ReadAllBytes($original)
-if ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($bytes)).Replace('-','') -ne $stock) {
-    throw 'This installation does not match the supported original.'
-}
+Assert-Original $original $stock
 if ($Design -ne 'restore') {
+    if ($target -match '(?i)\bbeta\b') { throw 'Beta builds use a separate splash. Choose a release installation.' }
     if ($Design -eq 'custom' -and !$Pack) { $Pack = Read-Host '   Drop your .splashcut file here and press Enter' }
-    if ($interactive) {
+    if ($interactive -and !$CheckOnly) {
         $label = Read-Host '   Artwork by [Splashcut] - up to 32 UTF-8 bytes'
         if ($label) { $Credit = $label }
     }
+    $Credit = $Credit.Trim()
+    if (!$Credit -or [Text.Encoding]::UTF8.GetByteCount($Credit) -gt 32 -or $Credit -match '[\p{C}=$]') {
+        throw 'Use 1 to 32 UTF-8 bytes. Control characters, = and $ are reserved.'
+    }
     Add-Type -AssemblyName System.Drawing
-    Set-Splash $bytes
+    if (-not ('Splashcut.Resources' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'SplashResources.cs') }
+    [byte[][]]$pictures = @(Get-Pictures)
     Write-Host "   $Design  /  Artwork by $Credit" -ForegroundColor Cyan
-    Write-Host '   The custom DLL will be unsigned. The original is retained for restore.' -ForegroundColor Yellow
+    if ($CheckOnly) { Write-Host '   Testing a temporary copy. This can take a few seconds.' }
+    else { Write-Host '   The custom DLL will be unsigned. The original is retained for restore.' -ForegroundColor Yellow }
 } else {
     Write-Host '   Restore the verified Adobe original.' -ForegroundColor Cyan
 }
-Write-Host "   $target"
-if ($CheckOnly) { Write-Host '   Checks passed. No files written.'; return }
-Assert-Closed
-if (!$Yes -and (Read-Host '   Apply now? [y/N]') -ne 'y') { return }
-$stage = Join-Path $folder ([guid]::NewGuid().ToString()+'.tmp')
+if (!$CheckOnly) {
+    Assert-Closed
+    if (!$Yes -and (Read-Host '   Apply now? [y/N]') -ne 'y') { return }
+}
+$workDir = if ($CheckOnly) { [IO.Path]::GetTempPath() } else { $folder }
+$stage = Join-Path $workDir ([guid]::NewGuid().ToString()+'.tmp')
 $rollback = $stage+'.rollback'
 try {
-    if (!(Test-Path -LiteralPath $backup)) { [IO.File]::Copy($target,$backup,$false) }
-    if ((Get-Digest $backup) -ne $stock) { throw 'Cannot verify backup.' }
     if ($Design -eq 'restore') {
-        [IO.File]::Copy($backup,$stage,$false)
+        [IO.File]::Copy($original,$stage,$false)
         $expected = $stock
     } else {
-        $stream = [IO.File]::Open($stage,'CreateNew','Write','None')
-        try { $stream.Write($bytes,0,50925568) } finally { $stream.Dispose() }
-        $checksum = Get-Checksum $stage
-        [BitConverter]::GetBytes($checksum).CopyTo($bytes,432)
-        $stream = [IO.File]::OpenWrite($stage)
-        try { $stream.Position = 432; $stream.Write($bytes,432,4) } finally { $stream.Dispose() }
-        $digest = [Security.Cryptography.SHA256]::Create().ComputeHash($bytes,0,50925568)
-        $expected = [BitConverter]::ToString($digest).Replace('-','')
-        if ((Get-Checksum $stage) -ne $checksum) { throw 'Checksum mismatch.' }
+        $bytes = [IO.File]::ReadAllBytes($original)
+        $hash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($bytes)).Replace('-','')
+        if ($hash -ne $stock) { throw 'Original changed during preparation.' }
+        [Splashcut.Resources]::Build($bytes,$stage,$Credit,$pictures)
+        $expected = Get-Digest $stage
     }
-    Assert-Closed
     if ((Get-Digest $stage) -ne $expected -or (Get-Digest $target) -ne $current) { throw 'A file changed during preparation.' }
-    # Record both states so a failed replace leaves the current version usable.
-    [IO.File]::WriteAllLines($marker,[string[]]@($current,$expected))
+    if ($CheckOnly) { Write-Host '   Checks passed. Installation unchanged.'; return }
+    Assert-Closed
+    if (!(Test-Path -LiteralPath $backup)) { [IO.File]::Copy($target,$backup,$false) }
+    if ((Get-Digest $backup) -ne $stock) { throw 'Cannot verify backup.' }
+    # Bind both sides of the atomic swap to this installation's original.
+    [IO.File]::WriteAllLines($marker,[string[]]@($current,$expected,$stock))
+    if ((Get-Digest $target) -ne $current) { throw 'Installation changed before the swap.' }
     [IO.File]::Replace($stage,$target,$rollback)
     if ((Get-Digest $target) -ne $expected) {
         [IO.File]::Replace($rollback,$target,$null)
