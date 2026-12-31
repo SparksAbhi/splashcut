@@ -54,7 +54,23 @@ try {
         [IO.File]::WriteAllLines($marker,[string[]]@($state[0],$state[1]))
     }
     & $script -InstallPath $dir -Design goldfish -Credit 'Another name' -Yes
-    if ($Pack) { & $script -InstallPath $dir -Design custom -Pack $Pack -Yes }
+    if ($Pack) {
+        & $script -InstallPath $dir -Design custom -Pack $Pack -Yes
+        # Also exercise the in-memory image set used by the desktop client.
+        $pictures = & $script -ReadPack -Pack $Pack
+        $local = $env:LOCALAPPDATA
+        try {
+            $env:LOCALAPPDATA = $root
+            & $script -InstallPath $target -Design custom -Images $pictures -Credit 'Desktop Test' -Yes
+            Require ([IO.File]::ReadAllText((Join-Path $root 'Splashcut\folder.txt')) -eq $dir)
+            Require ([Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($target)).Contains('=Artwork by Desktop Test'))
+        } finally {
+            $env:LOCALAPPDATA = $local
+            $config = Join-Path $root 'Splashcut\folder.txt'
+            if (Test-Path -LiteralPath $config) { Remove-Item -LiteralPath $config }
+            if (Test-Path -LiteralPath (Join-Path $root 'Splashcut')) { [IO.Directory]::Delete((Join-Path $root 'Splashcut')) }
+        }
+    }
     & $script -InstallPath $dir -Design restore -Yes
     Require ((Get-FileHash -LiteralPath $target).Hash -eq $digest)
     [IO.File]::WriteAllText((Join-Path $dir 'Splashcut.original'),'bad backup')

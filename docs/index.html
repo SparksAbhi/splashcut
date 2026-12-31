@@ -12,7 +12,7 @@
 <header><div class="wrap top">
 <a class="brand" href="#gallery"><svg width="36" height="32" viewBox="0 0 36 32" aria-hidden="true"><path d="M12 2h10L10 30H0z"/><path fill="#fc5126" d="M26 2h10L24 30H14z"/></svg>Splashcut</a>
 <nav aria-label="Main"><a href="#gallery">Gallery</a><a href="#studio">Make your own</a><a href="#setup">Setup</a></nav>
-<a class="button" href="https://github.com/SparksAbhi/splashcut/archive/refs/heads/main.zip">Download ZIP <span aria-hidden="true">↓</span></a>
+<a class="button" href="https://github.com/SparksAbhi/splashcut/releases/latest/download/Splashcut.exe">Download app <span aria-hidden="true">↓</span></a>
 </div></header>
 <main class="wrap">
 <section id="gallery">
@@ -49,7 +49,7 @@
 </div>
 <label class="scale">Art size <input type="range" id="size" min="45" max="100" value="95"></label>
 <button class="button" id="export" disabled>Export .splashcut <span aria-hidden="true">↓</span></button>
-<p role="status" id="status">Choose C in the Windows menu to install your export.</p>
+<p role="status" id="status">Use Import design in the Windows app to open your export.</p>
 </article>
 <div class="stage" data-bg="grid"><div class="screen"><canvas width="1532" height="1032" id="canvas" aria-label="Custom design preview"></canvas></div></div>
 </div>
@@ -64,21 +64,21 @@
 <div><label>Ready to paste<textarea rows="8" id="prompt"></textarea></label><button class="button" id="copy">Copy prompt</button> <span id="copied" role="status"></span></div>
 </div>
 </section>
-<div id="byline"><label for="credit">Artwork by</label><input id="credit" maxlength="32" value="Splashcut" autocomplete="off" spellcheck="false"><span id="length">9 / 32 bytes</span><small>Preview only. Enter your credit in the Windows menu.</small></div>
+<div id="byline"><label for="credit">Artwork by</label><input id="credit" maxlength="32" value="Splashcut" autocomplete="off" spellcheck="false"><span id="length">9 / 32 bytes</span><small>Preview only. Enter your credit in the Windows app.</small></div>
 <section id="setup" hidden>
 <div class="intro"><span class="tag"><i></i> Setup &nbsp;/&nbsp; Windows</span><span>Windows x64 &nbsp; — &nbsp; Automatic detection</span></div>
-<div class="setup"><article><h1>Before you launch</h1><p>Press <b>T</b> in the launcher to test a detected installation on a disposable copy. Select a version by number or paste its folder.</p>
+<div class="setup"><article><h1>Before you launch</h1><p>Use <b>Test compatibility</b> in the Windows app to try your design on a disposable copy. You can preview designs without After Effects.</p>
 <p>We tested switching and restoration on 27.0.1.10 and the resource layout on a customized 25.6.4.3 sample. A file check cannot guarantee startup. Other builds need a compatible layout and a clean Adobe original.</p>
 <p>Customizing the splash creates an unsigned local copy of AfterFXLib.dll. An update can replace it, and a managed PC may block it. Restore the original before updating.</p>
 <a href="https://github.com/SparksAbhi/splashcut#readme">Read the source and recovery guide ↗</a></article>
 <ol>
-<li><h2>Download and extract</h2><p>Get the ZIP above, inspect it and extract the entire folder. Keep the launcher, helper files and docs folder together.</p></li>
-<li><h2>Close the app</h2><p>Quit After Effects and its render processes. Open <b>Choose splash.cmd</b>. Protected folders may require Run as administrator.</p></li>
-<li><h2>Pick your design</h2><p>Choose 1–7 or press C for your own export. Select the detected build or paste its path. Enter the credit, review the path and confirm.</p></li>
-<li><h2>Switch back anytime</h2><p>Choose R to restore the verified original from <b>Splashcut.original</b> in Support Files. Keep that file and <b>Splashcut.sha256</b> in place.</p></li>
+<li><h2>Open Splashcut</h2><p>Download the portable Windows app above. It’s unsigned. Check the SHA-256 against the <a href="https://github.com/SparksAbhi/splashcut/releases/latest">release files</a> before opening it.</p></li>
+<li><h2>Pick your design</h2><p>Click a thumbnail or choose <b>Import design</b> for a studio export. Type your name under <b>Artwork by</b> and check the preview.</p></li>
+<li><h2>Choose your version</h2><p>Select a detected build or browse to AfterFX.exe. Test compatibility, close After Effects and render processes, then choose <b>Apply splash</b> and confirm the path. Protected folders may need administrator access.</p></li>
+<li><h2>Switch back anytime</h2><p>Choose <b>Restore original</b> for the same version. Keep <b>Splashcut.original</b> and <b>Splashcut.sha256</b> in Support Files.</p></li>
 </ol></div>
 </section>
-<noscript>Enable JavaScript for the gallery or use Choose splash.cmd from the downloaded project.</noscript>
+<noscript>Enable JavaScript for the gallery or use the Windows app.</noscript>
 </main>
 <footer class="wrap"><span>Independent fan project. Unaffiliated with Adobe.</span><a href="https://github.com/SparksAbhi/splashcut">View on GitHub ↗</a></footer>
 </body></html>

@@ -6,6 +6,10 @@ param(
     [string]$Credit = 'Splashcut',
     [string]$Pack,
     [switch]$List,
+    # Desktop uses the same discovery, input checks and file transaction as the CLI.
+    [switch]$Catalog,
+    [switch]$ReadPack,
+    [byte[][]]$Images,
     [switch]$CheckOnly,
     [switch]$Yes
 )
@@ -22,7 +26,11 @@ $themes = [ordered]@{
 }
 
 function Get-Digest([string]$File) {
-    (Get-FileHash -Algorithm SHA256 -LiteralPath $File).Hash
+    # Get-FileHash is not available in every in-process Windows PowerShell host.
+    $stream = [IO.File]::OpenRead($File)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','') }
+    finally { $stream.Dispose(); $sha.Dispose() }
 }
 
 function Find-Library([string]$Folder) {
@@ -137,7 +145,7 @@ function Assert-Original([string]$File, [string]$Hash) {
 }
 
 function Get-Pictures {
-    if ($Design -eq 'custom') {
+    if ($Design -eq 'custom' -and !$Images) {
         $file = Get-Item -LiteralPath $Pack.Trim().Trim('"')
         if ($file.Length -gt 5100000) { throw 'Custom pack is too large.' }
         $data = [IO.File]::ReadAllText($file.FullName) | ConvertFrom-Json
@@ -145,7 +153,9 @@ function Get-Pictures {
     }
     $i = 0
     foreach ($scale in '1x','2x','1.5x') {
-        if ($Design -eq 'custom') {
+        if ($Images) {
+            $png = $Images[$i]
+        } elseif ($Design -eq 'custom') {
             $png = [Convert]::FromBase64String($data.images[$i])
         } else {
             $path = Join-Path $PSScriptRoot "docs\art\$Design-$scale.png"
@@ -177,13 +187,21 @@ function Assert-Closed {
     }
 }
 
-$interactive = !$Design
+$interactive = !$Design -and !$Catalog -and !$ReadPack
 trap {
     if (!$interactive) { throw $_ }
     Write-Host ('   ' + $_.Exception.GetBaseException().Message) -ForegroundColor Yellow
     exit 1
 }
 $config = Join-Path $env:LOCALAPPDATA 'Splashcut\folder.txt'
+if ($Catalog) {
+    return [pscustomobject]@{ Themes = $themes; Paths = [string[]]@(Get-Installations) }
+}
+if ($ReadPack) {
+    Add-Type -AssemblyName System.Drawing
+    $Design = 'custom'
+    return ,([byte[][]]@(Get-Pictures))
+}
 if ($List) { Select-Installation; return }
 if ($interactive) {
     $Design = Show-Chooser
@@ -227,7 +245,7 @@ if (Test-Path -LiteralPath $backup) {
 Assert-Original $original $stock
 if ($Design -ne 'restore') {
     if ($target -match '(?i)\bbeta\b') { throw 'Beta builds use a separate splash. Choose a release installation.' }
-    if ($Design -eq 'custom' -and !$Pack) { $Pack = Read-Host '   Drop your .splashcut file here and press Enter' }
+    if ($Design -eq 'custom' -and !$Pack -and !$Images) { $Pack = Read-Host '   Drop your .splashcut file here and press Enter' }
     if ($interactive -and !$CheckOnly) {
         $label = Read-Host '   Artwork by [Splashcut] - up to 32 UTF-8 bytes'
         if ($label) { $Credit = $label }
@@ -278,12 +296,14 @@ try {
     }
     Remove-Item -LiteralPath $rollback
     Write-Host '   Applied and verified.' -ForegroundColor Green
-    if ($interactive) {
-        [IO.Directory]::CreateDirectory((Split-Path -LiteralPath $config)) | Out-Null
-        [IO.File]::WriteAllText($config,$folder)
+    if ($interactive -or $Images) {
+        try {
+            [IO.Directory]::CreateDirectory((Split-Path -LiteralPath $config)) | Out-Null
+            [IO.File]::WriteAllText($config,$folder)
+        } catch { Write-Warning 'Applied successfully, but the last folder could not be saved.' }
     }
 } catch [UnauthorizedAccessException] {
-    throw 'Write access denied. Close After Effects and run Choose splash.cmd as administrator.'
+    throw 'Write access denied. Close After Effects and run Splashcut as administrator.'
 } finally {
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage }
 }

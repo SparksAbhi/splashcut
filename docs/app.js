@@ -156,7 +156,7 @@ $('upload').onchange = async () => {
     cutout = next
     draw()
     $('export').disabled = false
-    $('status').textContent = 'Ready. Choose C in the Windows menu to install the exported file.'
+    $('status').textContent = 'Ready to export. Open your file with Import design in the Windows app.'
   } catch { $('status').textContent = 'Choose a readable PNG or WebP under 25 MB.' }
 }
 for (const id of ['size','accent','panel']) $(id).oninput = draw
@@ -184,5 +184,5 @@ $('export').onclick = () => {
   link.download = 'design.splashcut'
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),30000)
-  $('status').textContent = 'Exported all three sizes. Choose C in the menu and select the file.'
+  $('status').textContent = 'Exported all three sizes. Choose Import design in Splashcut and select the file.'
 }
