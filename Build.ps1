@@ -27,7 +27,7 @@ try {
     & "$fx\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /debug- /codepage:65001 "/win32icon:$icon" /out:Splashcut.exe `
         "/r:$fx\WPF\WindowsBase.dll" "/r:$fx\WPF\PresentationFramework.dll" "/r:$fx\WPF\PresentationCore.dll" `
         "/r:$fx\System.Xaml.dll" "/r:$automation" /resource:desktop\Window.xaml,Window.xaml /resource:Splashcut.ps1,Splashcut.ps1 `
-        @images desktop\Desktop.cs desktop\Installer.cs SplashResources.cs
+        @images desktop\Desktop.cs desktop\Installer.cs desktop\AdobeFiles.cs SplashResources.cs
     if ($LASTEXITCODE) { throw 'Splashcut compilation failed.' }
     Get-FileHash -LiteralPath Splashcut.exe
 } finally {

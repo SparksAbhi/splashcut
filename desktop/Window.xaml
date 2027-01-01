@@ -132,7 +132,8 @@
         <Path Fill="{StaticResource Accent}" Data="M12,0 H22 L10,28 H0 Z" VerticalAlignment="Center" Margin="-8,0,11,0"/>
         <TextBlock Text="Splashcut" FontSize="26" FontWeight="Bold" VerticalAlignment="Center"/>
         <Border Background="#43454C" Width="1" Height="20" Margin="19,0"/>
-        <TextBlock Text="After Effects" Foreground="{StaticResource Muted}" FontSize="15" VerticalAlignment="Center"/>
+        <ComboBox Name="Product" Template="{StaticResource Picker}" Width="183" Height="38" Foreground="White"
+                  AutomationProperties.Name="Adobe application" ToolTip="Choose an Adobe application"/>
         <Button Name="Import" DockPanel.Dock="Right" ToolTip="Open a .splashcut file" AutomationProperties.Name="Import design">
           <StackPanel Orientation="Horizontal">
             <Path Stroke="#F8F8F6" StrokeThickness="1.5" StrokeLineJoin="Round" Data="M0,9 V13 H14 V9 M7,10 V0 M2.5,4.5 L7,0 11.5,4.5" VerticalAlignment="Center" Margin="0,0,9,0"/>
@@ -176,7 +177,7 @@
           <DockPanel Grid.Row="1" LastChildFill="True" Margin="0,10,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
               <StackPanel Name="Swatches" Orientation="Horizontal" VerticalAlignment="Center"/>
-              <Border Width="1" Background="#3F4149" Margin="13,9"/>
+              <Border Name="SwitchDivider" Width="1" Background="#3F4149" Margin="13,9"/>
               <CheckBox Name="ShowText" Template="{StaticResource Switch}" Foreground="#D7D8DE" IsChecked="True" Content="Loading text" FontSize="13" VerticalContentAlignment="Center"
                         Cursor="Hand" VerticalAlignment="Center" ToolTip="Simulate the text After Effects adds when it starts"/>
             </StackPanel>
@@ -196,17 +197,17 @@
                       Data="M0,4 H4 M8,4 H18 M0,13 H10 M14,13 H18 M8,4 A2,2 0 1 1 4,4 A2,2 0 1 1 8,4 M14,13 A2,2 0 1 1 10,13 A2,2 0 1 1 14,13"
                       VerticalAlignment="Center" Margin="0,0,11,0"/>
                 <TextBlock Text="Customize" FontSize="20" FontWeight="SemiBold"/>
-                <Button DockPanel.Dock="Right" Name="Refresh" Style="{StaticResource Flat}" ToolTip="Rescan for After Effects" AutomationProperties.Name="Rescan for After Effects">
+                <Button DockPanel.Dock="Right" Name="Refresh" Style="{StaticResource Flat}" ToolTip="Rescan installations" AutomationProperties.Name="Rescan installations">
                   <Path Data="M13,6 A6,6 0 1 0 13,10 M13,1 V6 H8" Stroke="#D7D8DF" StrokeThickness="1.5" StrokeLineJoin="Round"/>
                 </Button>
               </DockPanel>
               <DockPanel Margin="0,18,0,6" LastChildFill="False">
-                <TextBlock Text="After Effects version" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <TextBlock Name="VersionLabel" Text="After Effects version" FontWeight="SemiBold" VerticalAlignment="Center"/>
                 <Button Name="Browse" DockPanel.Dock="Right" Style="{StaticResource Flat}" Padding="4,1" Foreground="{StaticResource Accent}" Content="Browse…" ToolTip="Find AfterFX.exe or AfterFXLib.dll in Support Files"/>
               </DockPanel>
-              <ComboBox Name="Versions" Template="{StaticResource Picker}" Height="40" Foreground="White" AutomationProperties.Name="After Effects version"/>
+              <ComboBox Name="Versions" Template="{StaticResource Picker}" Height="40" Foreground="White" AutomationProperties.Name="Installed version"/>
               <TextBlock Name="Folder" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,5,0,15"/>
-              <DockPanel LastChildFill="False">
+              <DockPanel Name="CreditLabel" LastChildFill="False">
                 <TextBlock Text="Artwork by" FontWeight="SemiBold"/>
                 <TextBlock Name="Count" DockPanel.Dock="Right" FontSize="12" VerticalAlignment="Center"/>
               </DockPanel>
@@ -214,6 +215,7 @@
                 <TextBox Name="Credit" Text="Splashcut" AutomationProperties.Name="Artwork by" Padding="9,0" Height="38" BorderThickness="0"
                          Background="Transparent" Foreground="White" CaretBrush="White" VerticalContentAlignment="Center" SelectionBrush="#FF784F"/>
               </Border>
+              <TextBlock Name="FormatHint" TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,6,0,0" Visibility="Collapsed"/>
             </StackPanel>
             <Grid Grid.Row="1" VerticalAlignment="Center" Margin="0,6">
               <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -254,7 +256,7 @@
           </Border>
           <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
             <TextBlock Text="{Binding Text, ElementName=Title}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-            <TextBlock Text="{Binding Text, ElementName=Byline}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+            <TextBlock Name="ReviewCredit" Text="{Binding Text, ElementName=Byline}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0"/>
           </StackPanel>
         </Grid>
         <TextBlock Name="ReviewVersion" FontWeight="SemiBold" Margin="0,18,0,3"/>

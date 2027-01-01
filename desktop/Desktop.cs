@@ -21,7 +21,7 @@ using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Splashcut")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 namespace Splashcut {
     public class Desktop {
         [DllImport("dwmapi.dll")]
@@ -44,7 +44,12 @@ namespace Splashcut {
         }
 
         public readonly Window Window;
-        readonly ComboBox versions;
+        const string AE = "After Effects";
+        readonly ComboBox versions, product;
+        string app = AE;
+        string executable { get { return app == AE ? "AfterFX.exe" : AdobeFiles.Executable(app); } }
+        BitmapSource source;
+        IDictionary themes;
         readonly TextBox credit;
         readonly UniformGrid rail;
         readonly Brush accent, muted, line;
@@ -65,6 +70,11 @@ namespace Splashcut {
             Window.Height = Math.Min(Window.Height, SystemParameters.WorkArea.Height);
             Window.Width = Math.Min(Window.Width, SystemParameters.WorkArea.Width);
             versions = Find<ComboBox>("Versions");
+            product = Find<ComboBox>("Product");
+            foreach (string label in new[] { AE, AdobeFiles.PS, AdobeFiles.PR, AdobeFiles.AI })
+                product.Items.Add(new ComboBoxItem { Content = label });
+            product.SelectedIndex = 0;
+            product.SelectionChanged += delegate { ChangeApp((string)((ComboBoxItem)product.SelectedItem).Content); };
             credit = Find<TextBox>("Credit");
             rail = Find<UniformGrid>("Rail");
             accent = (Brush)Window.Resources["Accent"];
@@ -79,7 +89,7 @@ namespace Splashcut {
                     if (e.Key == Key.Escape) { CloseReview(); e.Handled = true; }
                     return;
                 }
-                if (busy || credit.IsKeyboardFocusWithin || versions.IsKeyboardFocusWithin ||
+                if (busy || product.IsKeyboardFocusWithin || product.IsDropDownOpen || credit.IsKeyboardFocusWithin || versions.IsKeyboardFocusWithin ||
                     versions.IsDropDownOpen || Keyboard.Modifiers != ModifierKeys.None) return;
                 if (e.Key == Key.Left || e.Key == Key.Right) {
                     Step(e.Key == Key.Left ? -1 : 1);
@@ -96,7 +106,8 @@ namespace Splashcut {
             Action("Browse").Click += delegate { Browse(); };
             Action("Import").Click += delegate { Import(); };
             Action("Studio").Click += delegate {
-                try { Process.Start(new ProcessStartInfo("https://sparksabhi.github.io/splashcut/#studio") { UseShellExecute = true }); }
+                string target = app == AE ? "" : "?app=" + Uri.EscapeDataString(app);
+                try { Process.Start(new ProcessStartInfo("https://sparksabhi.github.io/splashcut/" + target + "#studio") { UseShellExecute = true }); }
                 catch (Exception e) { Report(e); }
             };
             versions.SelectionChanged += delegate { Update(); };
@@ -203,10 +214,83 @@ namespace Splashcut {
             }
         }
 
+        void ChangeApp(string next) {
+            app = next;
+            versions.Items.Clear();
+            active = null;
+            rail.Children.Clear();
+            source = null;
+            pictures = null;
+            design = null;
+            Find<Image>("Art").Source = null;
+            var aeOnly = app == AE ? Visibility.Visible : Visibility.Collapsed;
+            var toggle = Find<CheckBox>("ShowText");
+            toggle.Visibility = Find<Border>("SwitchDivider").Visibility = aeOnly;
+            Find<Canvas>("Overlay").Visibility = app == AE && toggle.IsChecked == true ? Visibility.Visible : Visibility.Hidden;
+            Find<TextBlock>("VersionLabel").Text = app + " version";
+            Action("Browse").ToolTip = "Select " + executable;
+            Action("Import").ToolTip = app == AE ? "Open a .splashcut file" : "Open a finished 3:2 PNG";
+            Scan();
+        }
+
+        // The gallery has a baked-in AE title. Draw the product badge once for
+        // both preview and export. Imported PNGs carry their own branding.
+        ImageSource Branded(BitmapSource image, string id, string name) {
+            if (app == AE || id == "custom") return image;
+            var drawing = new DrawingGroup();
+            var ink = new SolidColorBrush(Color.FromRgb(15,17,28));
+            var color = new SolidColorBrush(app == AdobeFiles.PS ? Color.FromRgb(63,176,255) :
+                app == AdobeFiles.PR ? Color.FromRgb(169,152,255) : Color.FromRgb(255,164,56));
+            string mark = app == AdobeFiles.PS ? "Ps" : app == AdobeFiles.PR ? "Pr" : "Ai";
+            bool reze = id == "reze";
+            using (var dc = drawing.Open()) {
+                if (reze) {
+                    var fade = new RadialGradientBrush { MappingMode = BrushMappingMode.Absolute,
+                        Center = new Point(695,58), GradientOrigin = new Point(695,58), RadiusX = 108, RadiusY = 94 };
+                    fade.GradientStops.Add(new GradientStop(Colors.Transparent,.58));
+                    fade.GradientStops.Add(new GradientStop(Colors.Black,1));
+                    dc.PushOpacityMask(fade);
+                }
+                dc.DrawImage(image,new Rect(0,0,766,516));
+                if (reze) dc.Pop();
+                dc.PushTransform(new TranslateTransform(26,reze ? 21 : 42));
+                dc.DrawRoundedRectangle(ink,new Pen(new SolidColorBrush(Color.FromRgb(69,73,94)),1),new Rect(0,0,246,78),13,13);
+                dc.DrawRoundedRectangle(color,null,new Rect(12,13,52,52),10,10);
+                dc.DrawText(Label(mark,29,ink),new Point(22,18));
+                dc.DrawText(Label("Adobe",13,color),new Point(76,5));
+                dc.DrawText(Label(app,23,Brushes.White),new Point(75,18));
+                var by = Label("Artwork by " + name,11,Brushes.WhiteSmoke);
+                double ratio = Math.Min(1,160 / by.Width);
+                dc.PushTransform(new ScaleTransform(ratio,ratio,76,58));
+                dc.DrawText(by,new Point(76,50));
+                dc.Pop();
+                dc.Pop();
+            }
+            drawing.Freeze();
+            return new DrawingImage(drawing);
+        }
+
+        static FormattedText Label(string value, double size, Brush brush) {
+            return new FormattedText(value,System.Globalization.CultureInfo.CurrentCulture,FlowDirection.LeftToRight,
+                new Typeface("Segoe UI Semibold"),size,brush,1.0);
+        }
+
+        BitmapSource RenderDesign() {
+            if (design == "custom") return source;
+            var visual = new DrawingVisual();
+            using (var dc = visual.RenderOpen())
+                dc.DrawImage(Find<Image>("Art").Source,new Rect(0,0,1532,1032));
+            var rendered = new RenderTargetBitmap(1532,1032,96,96,PixelFormats.Pbgra32);
+            rendered.Render(visual);
+            rendered.Freeze();
+            return rendered;
+        }
+
         void Choose(Button tile, string title, string id, byte[][] pack) {
             if (tile == active) return;
             byte[][] images = pack ?? Installer.Pictures(id);
-            Find<Image>("Art").Source = Decode(images[1], 1532);
+            source = images.Length == 1 ? AdobeFiles.ReadPng(images[0]) : Decode(images[1], 1532);
+            Find<Image>("Art").Source = source;
             Find<TextBlock>("Title").Text = title;
             Find<TextBlock>("Title").ToolTip = title;
             var oldTint = glowColor.Color;
@@ -246,7 +330,7 @@ namespace Splashcut {
             var wash = new RadialGradientBrush(tint, Color.FromRgb(34,34,40)) {
                 Center = new Point(.7,.44), GradientOrigin = new Point(.7,.44), RadiusX = .73, RadiusY = .95
             };
-            var thumbnail = new Image { Height = 78, Source = Decode(images[0], 320) };
+            var thumbnail = new Image { Height = 78, Source = Branded(Decode(images[0], 320),id,"Splashcut") };
             RenderOptions.SetBitmapScalingMode(thumbnail, BitmapScalingMode.HighQuality);
             panel.Children.Add(new Border { Background = wash, CornerRadius = new CornerRadius(6), Child = thumbnail });
             panel.Children.Add(new TextBlock { Text = title, TextAlignment = TextAlignment.Center, FontSize = 12,
@@ -266,6 +350,7 @@ namespace Splashcut {
         }
 
         public void Populate(IDictionary themes, string[] paths) {
+            this.themes = themes;
             if (rail.Children.Count == 0)
                 foreach (DictionaryEntry entry in themes) AddTile((string)entry.Value, (string)entry.Key);
             string previous = selected;
@@ -281,18 +366,24 @@ namespace Splashcut {
                     return;
                 }
             var info = FileVersionInfo.GetVersionInfo(path);
-            string year = Regex.Match(info.ProductName ?? "", @"\b20\d\d\b").Value;
+            string year = Regex.Match((info.ProductName ?? "") + " " + Path.GetDirectoryName(path), @"\b20\d\d\b").Value;
             var option = new ComboBoxItem { Tag = path, ToolTip = path,
-                Content = ("After Effects " + year).Trim() + "   ·   " + (info.FileVersion ?? "Unknown build") };
+                Content = (app + " " + year).Trim() + "   ·   " + (info.FileVersion ?? "Unknown build") };
             versions.Items.Add(option);
             if (select) versions.SelectedItem = option;
         }
 
         void Browse() {
-            var file = new OpenFileDialog { Title = "Find After Effects in Support Files",
-                Filter = "After Effects (AfterFX.exe or AfterFXLib.dll)|AfterFX.exe;AfterFXLib.dll" };
+            var file = new OpenFileDialog { Title = "Find " + app,
+                Filter = app == AE ? "After Effects (AfterFX.exe or AfterFXLib.dll)|AfterFX.exe;AfterFXLib.dll" : app + "|" + executable };
             if (file.ShowDialog(Window) != true) return;
             try {
+                if (app != AE) {
+                    if (!String.Equals(Path.GetFileName(file.FileName),executable,StringComparison.OrdinalIgnoreCase))
+                        throw new IOException("Choose " + executable + ".");
+                    AddInstall(file.FileName,true);
+                    return;
+                }
                 string folder = Path.GetDirectoryName(file.FileName);
                 string dll = Path.Combine(folder, "AfterFXLib.dll");
                 if (!File.Exists(dll) || !File.Exists(Path.Combine(folder, "AfterFX.exe")))
@@ -304,18 +395,30 @@ namespace Splashcut {
         async void Scan() {
             SetBusy(true, "Looking for installations…");
             try {
-                var catalog = await Task.Run(() => Installer.Catalog());
-                Populate((IDictionary)catalog.Properties["Themes"].Value, (string[])catalog.Properties["Paths"].Value);
+                if (app == AE || themes == null) {
+                    var catalog = await Task.Run(() => Installer.Catalog());
+                    themes = (IDictionary)catalog.Properties["Themes"].Value;
+                    if (app == AE) Populate(themes, (string[])catalog.Properties["Paths"].Value);
+                }
+                if (app != AE) Populate(themes,await Task.Run(() => AdobeFiles.Discover(app)));
             } catch (Exception ex) { Report(ex); }
             finally { SetBusy(false); }
         }
 
         async void Import() {
-            var file = new OpenFileDialog { Title = "Import a design", Filter = "Splashcut pack|*.splashcut" };
+            var file = new OpenFileDialog { Title = "Import a design for " + app,
+                Filter = app == AE ? "Splashcut pack|*.splashcut" : "Landscape PNG (3:2)|*.png" };
             if (file.ShowDialog(Window) != true) return;
             string path = file.FileName;
-            SetBusy(true, "Checking all three sizes…");
+            SetBusy(true, "Checking design…");
             try {
+                if (app != AE) {
+                    if (new FileInfo(path).Length > 48*1024*1024) throw new IOException("Use a PNG up to 48 MB.");
+                    var bytes = await Task.Run(() => File.ReadAllBytes(path));
+                    AdobeFiles.ReadPng(bytes);
+                    AddTile(Path.GetFileNameWithoutExtension(path), "custom", new[] { bytes });
+                    return;
+                }
                 var pack = await Task.Run(() => Installer.ReadPack(path));
                 Decode(pack[1], 1532);
                 AddTile(Path.GetFileNameWithoutExtension(path), "custom", pack);
@@ -336,23 +439,33 @@ namespace Splashcut {
             string path = selected;
             var folder = Find<TextBlock>("Folder");
             folder.Text = path != null ? Path.GetDirectoryName(path) :
-                versions.Items.Count == 0 ? "Click Browse to find AfterFX.exe." : "Choose which installation to change.";
+                versions.Items.Count == 0 ? "Browse for " + executable + "." : "Choose which installation to change.";
             folder.ToolTip = path;
             string name = credit.Text.Trim();
             int bytes = Encoding.UTF8.GetByteCount(name);
-            bool valid = bytes > 0 && bytes <= 32 && !Regex.IsMatch(name, @"[\p{C}=$]");
+            bool png = app != AE && design == "custom";
+            bool valid = png || (bytes > 0 && bytes <= 32 && !Regex.IsMatch(name, @"[\p{C}=$]"));
+            Find<DockPanel>("CreditLabel").Visibility = Find<Border>("Field").Visibility =
+                Find<TextBlock>("ReviewCredit").Visibility = png ? Visibility.Collapsed : Visibility.Visible;
+            var hint = Find<TextBlock>("FormatHint");
+            hint.Visibility = app == AE ? Visibility.Collapsed : Visibility.Visible;
+            hint.Text = png ? "Your PNG will be resized without adding a logo or credit." :
+                "Experimental · Gallery or 3:2 PNG";
+            if (app != AE && source != null)
+                Find<Image>("Art").Source = Branded(source,design,valid ? name : "…");
             var count = Find<TextBlock>("Count");
             count.Text = bytes + " / 32 bytes";
             count.Foreground = valid ? muted : accent;
             Find<Border>("Field").BorderBrush = valid && !credit.IsKeyboardFocusWithin ? line : accent;
             Find<TextBlock>("Byline").Text = "Artwork by " + name;
             Action("Apply").IsEnabled = Action("Check").IsEnabled = valid && design != null && path != null;
-            bool canRestore = path != null && File.Exists(Path.Combine(Path.GetDirectoryName(path), "Splashcut.original"));
+            bool canRestore = path != null && (app == AE ? File.Exists(Path.Combine(Path.GetDirectoryName(path), "Splashcut.original"))
+                : AdobeFiles.CanRestore(app,path));
             Action("Restore").IsEnabled = canRestore;
             Action("Restore").ToolTip = canRestore ? "Restore this installation’s verified backup." : "Available after your first switch.";
             ToolTipService.SetShowOnDisabled(Action("Restore"), true);
             if (!valid) Status("Use 1–32 UTF-8 bytes. Avoid control characters, = and $.", accent);
-            else if (path == null) Status("Choose your After Effects installation to test or apply this design.");
+            else if (path == null) Status("Choose your " + app + " installation to test or apply this design.");
             else Status("Test compatibility first. Splashcut saves a backup when you apply.");
         }
 
@@ -402,6 +515,11 @@ namespace Splashcut {
             Find<TextBlock>("ReviewNote").Text = restore
                 ? "Close After Effects and any renders first. Splashcut will restore this version’s verified Adobe backup."
                 : "Close After Effects and any renders first. Splashcut keeps the original for you. The customized DLL will be unsigned.";
+            if (app != AE) Find<TextBlock>("ReviewNote").Text = "Close " + app + " first. " +
+                (restore ? "Restore this build’s saved resources." :
+                "Experimental support. Splashcut will back up and replace the " +
+                (app == AdobeFiles.PS ? "Photoshop icon archives and index." : "splash PNG files.") +
+                " Check startup and open a document before continuing.");
             Action("Confirm").Content = restore ? "Restore original" : "Apply splash";
             Find<ScrollViewer>("ContentScroll").IsEnabled = false;
             var review = Find<Grid>("Review");
@@ -424,6 +542,15 @@ namespace Splashcut {
             if (busy || path == null) return;
             SetBusy(true, test ? "Testing a temporary copy…" : restore ? "Restoring original…" : "Applying and verifying…");
             try {
+                if (app != AE) {
+                    var art = restore ? null : RenderDesign();
+                    int files = await Task.Run(() => AdobeFiles.Execute(app,path,art,test,restore));
+                    Update();
+                    Status(test ? files + " files checked in memory. Startup still needs testing." :
+                        restore ? "Saved files verified and restored." : "Files verified. Open " + app + " to check startup.",
+                        Brushes.MediumAquamarine);
+                    return;
+                }
                 string original = null;
                 try {
                     await Task.Run(() => Installer.Execute(path, id, name, images, test));
@@ -440,6 +567,8 @@ namespace Splashcut {
                 Status(test ? "Test passed. The installation is unchanged." :
                     restore ? "Original verified and restored." : "Splash applied and verified. Open After Effects to see it.",
                     Brushes.MediumAquamarine);
+            } catch (UnauthorizedAccessException) {
+                Status("Windows denied access. Close the app and run Splashcut as administrator.",accent);
             } catch (Exception ex) { Report(ex); }
             finally { SetBusy(false); }
         }

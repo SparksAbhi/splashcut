@@ -142,7 +142,9 @@ input:not([type]),select,textarea,.file {
 .studio,.prompt,.setup { display:grid; grid-template-columns:minmax(0, .86fr) minmax(0,1.4fr); align-items:center; gap:6% }
 .studio h1,.setup h1 { font-size:clamp(40px,4.7vw,70px); margin-top:0 }
 .studio p { font-size:16px }
-.file,.prompt input,.prompt select,textarea { display:block; width:100%; margin:7px 0 18px }
+.file,.prompt input,.prompt select,#product,textarea { display:block; width:100%; margin:7px 0 18px }
+.app-note { font-size:14px; line-height:1.6; color:#b9b9c2 }
+.app-note a { color:#ff936d }
 .file { position:relative; text-align:center; border:1.5px dashed #ffffff55; padding-block:22px; font-weight:550 }
 .file input { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer }
 .settings,.scale { gap:22px; margin-bottom:22px }

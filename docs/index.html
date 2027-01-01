@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101012">
-<meta name="description" content="Seven customizable launch screens and a DIY splash maker for compatible Windows versions of After Effects.">
-<title>Splashcut — After Effects splash screens</title>
+<meta name="description" content="Make your own After Effects splash screens on Windows. Try experimental support for Photoshop, Premiere Pro and Illustrator.">
+<title>Splashcut — After Effects, Photoshop, Premiere Pro and Illustrator</title>
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
 </head>
@@ -20,7 +20,7 @@
 <div class="showcase">
   <div class="backdrop" aria-hidden="true"></div>
   <article class="story">
-    <div class="tag"><span class="slashes" aria-hidden="true"></span> After Effects splash screens</div>
+    <div class="tag"><span class="slashes" aria-hidden="true"></span> After Effects preview</div>
     <div id="description">
       <h1 id="title" aria-live="polite"></h1>
       <p id="note"></p>
@@ -52,6 +52,7 @@
   <button id="next" aria-label="Next design"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
 </div>
 <div class="rail" role="group" aria-label="Choose a design"></div>
+<p class="app-note">All seven designs adapt to your app in Splashcut for Windows. <a href="#setup">Photoshop, Premiere Pro and Illustrator support is experimental ↗</a></p>
 </section>
 <section id="studio" hidden>
 <div class="intro"><span class="tag"><i></i> Design studio</span></div>
@@ -59,13 +60,14 @@
 <article>
 <h1>Make your own</h1>
 <p>Start with a square transparent illustration. Your file stays in this browser.</p>
+<label>Design for<select id="product"><option value="Ae">After Effects</option><option value="Ps">Photoshop</option><option value="Pr">Premiere Pro</option><option value="Ai">Illustrator</option></select></label>
 <label class="file">Choose a PNG or WebP<input id="upload" type="file" accept="image/png,image/webp"></label>
 <div class="settings">
 <label>Accent <input type="color" id="accent" value="#ffa84a"></label>
 <label>Panel <input type="color" id="panel" value="#152445"></label>
 </div>
 <label class="scale">Art size <input type="range" id="size" min="45" max="100" value="95"></label>
-<button class="button" id="export" disabled>Export .splashcut <span aria-hidden="true">↓</span></button>
+<button class="button" id="export" disabled><span id="exportLabel">Export .splashcut</span> <span aria-hidden="true">↓</span></button>
 <p role="status" id="status">Use Import design in the Windows app to open your export.</p>
 </article>
 <div class="stage" data-bg="grid"><div class="screen"><canvas width="1532" height="1032" id="canvas" aria-label="Custom design preview"></canvas></div></div>
@@ -81,18 +83,18 @@
 <div><label>Ready to paste<textarea rows="8" id="prompt"></textarea></label><button class="button" id="copy">Copy prompt</button> <span id="copied" role="status"></span></div>
 </div>
 </section>
-<div id="byline"><label for="credit">Artwork by</label><input id="credit" maxlength="32" value="Splashcut" autocomplete="off" spellcheck="false"><span id="length">9 / 32 bytes</span><small>Preview your credit here, then enter it in the Windows app.</small></div>
+<div id="byline"><label for="credit">Artwork by</label><input id="credit" maxlength="32" value="Splashcut" autocomplete="off" spellcheck="false"><span id="length">9 / 32 bytes</span><small id="creditHint">Preview your credit here, then enter it in the Windows app.</small></div>
 <section id="setup" hidden>
 <div class="intro"><span class="tag"><i></i> Windows setup</span></div>
-<div class="setup"><article><h1>Getting started</h1><p>Use <b>Test compatibility</b> in the Windows app to try your design on a disposable copy. You can preview designs without After Effects.</p>
-<p>We tested switching and restoration on 27.0.1.10 and the resource layout on a customized 25.6.4.3 sample. Other builds need a compatible layout and a clean Adobe original.</p>
-<p>Customizing the splash creates an unsigned local copy of AfterFXLib.dll. An update can replace it, and a managed PC may block it. Restore the original before updating.</p>
+<div class="setup"><article><h1>Getting started</h1><p>Preview designs offline. Choose your app in the top bar, then select a version. Support depends on the files in each installation.</p>
+<p><b>After Effects</b> uses a custom, unsigned AfterFXLib.dll. We tested switching and restoration on a copy of build 27.0.1.10 and inspected a customized 25.6.4.3 sample.</p>
+<p><b>Photoshop, Premiere Pro and Illustrator</b> are experimental. We tested sample file layouts only. Photoshop uses indexed icon archives. Premiere Pro and Illustrator use separate PNGs on compatible builds.</p>
 <a href="https://github.com/SparksAbhi/splashcut#readme">Read the source and recovery guide ↗</a><img class="desktop-shot" src="desktop.png" loading="lazy" alt="Windows app with the splash preview and installation controls"></article>
 <ol>
 <li><h2>Open Splashcut</h2><p>Download the portable Windows app above. It’s unsigned. Check the SHA-256 against the <a href="https://github.com/SparksAbhi/splashcut/releases/latest">release files</a> before opening it.</p></li>
-<li><h2>Pick your design</h2><p>Click a thumbnail or choose <b>Import design</b> for a studio export. Type your name under <b>Artwork by</b> and check the preview.</p></li>
-<li><h2>Choose your version</h2><p>Select a detected build or browse to AfterFX.exe. Test compatibility, close After Effects and render processes, then choose <b>Apply splash</b> and confirm the path. If asked for an original file, select your saved Adobe backup for that build.</p></li>
-<li><h2>Switch back anytime</h2><p>Choose <b>Restore original</b> for the same version. Keep <b>Splashcut.original</b> and <b>Splashcut.sha256</b> in Support Files.</p></li>
+<li><h2>Pick your design</h2><p>Choose a thumbnail and enter your credit. For custom art, choose the same app in Studio and import the export. After Effects uses .splashcut packs. The other apps use finished PNGs.</p></li>
+<li><h2>Check your version</h2><p>If the version is missing, browse to its executable. Run <b>Test compatibility</b>, close the target app and its renders, then choose <b>Apply splash</b> and confirm the path. Open the app and try a document.</p></li>
+<li><h2>Switch back anytime</h2><p>Keep the backups beside your resources. Close the app and use <b>Restore original</b> on the same installation before updating Adobe.</p></li>
 </ol></div>
 </section>
 <noscript>Enable JavaScript for the gallery or use the Windows app.</noscript>

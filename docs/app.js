@@ -12,6 +12,14 @@ const designs = [
 const rail = document.querySelector('.rail')
 const chips = [...document.querySelectorAll('.chips button')]
 const pages = ['gallery','studio','setup']
+const product = $('product')
+const requested = new URLSearchParams(location.search).get('app')
+for (const option of product.options) if (option.text === requested) option.selected = true
+function creditHint() {
+  $('creditHint').textContent = !$('studio').hidden && product.value !== 'Ae'
+    ? 'Your credit is included in the exported PNG.'
+    : 'Preview your credit here, then enter it in the Windows app.'
+}
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 function reveal(element, distance, duration) {
   if (reduced.matches || !element.animate) return
@@ -26,6 +34,7 @@ function route() {
   const page = pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'gallery'
   for (const name of pages) $(name).hidden = name !== page
   $('byline').hidden = page === 'setup'
+  creditHint()
   for (const link of document.querySelectorAll('nav a')) {
     if (link.hash === '#' + page) link.setAttribute('aria-current','page')
     else link.removeAttribute('aria-current')
@@ -103,7 +112,10 @@ function previewCredit() {
   $('length').style.color = valid?'':'#ff966f'
   document.querySelectorAll('.overlay b').forEach(b => b.textContent = 'Artwork by '+name)
 }
-$('credit').oninput = previewCredit
+$('credit').oninput = () => {
+  previewCredit()
+  if (product.value !== 'Ae') draw()
+}
 $('type').onchange = () => document.querySelector('#gallery .overlay').hidden = !$('type').checked
 previewCredit()
 
@@ -128,6 +140,9 @@ $('copy').onclick = async () => {
 let cutout
 const canvas = $('canvas')
 function draw() {
+  const png = product.value !== 'Ae'
+  document.querySelector('#studio .overlay').hidden = png
+  $('exportLabel').textContent = png ? 'Export PNG' : 'Export .splashcut'
   const c = canvas.getContext('2d')
   const accent = $('accent').value
   const panel = $('panel').value
@@ -154,10 +169,14 @@ function draw() {
   c.font = 'bold 25px Arial'
   c.fillText('Adobe',100,77)
   c.fillStyle = '#fff'
-  c.fillText('After Effects',100,104)
+  c.fillText(product.selectedOptions[0].text,100,104)
+  if (png) {
+    c.font = 'bold 13px Arial'
+    c.fillText('Artwork by '+($('credit').value.trim() || 'Splashcut'),38,133,245)
+  }
   c.fillStyle = '#111420'
   c.font = 'bold 30px Arial'
-  c.fillText('Ae',44,92)
+  c.fillText(product.value,44,92)
   if (cutout) {
     const scale = Math.min(460/cutout.width,500/cutout.height)*Number($('size').value)/100
     const w = cutout.width*scale, h = cutout.height*scale
@@ -184,8 +203,22 @@ $('upload').onchange = async () => {
   } catch { $('status').textContent = 'Choose a readable PNG or WebP under 25 MB.' }
 }
 for (const id of ['size','accent','panel']) $(id).oninput = draw
+product.onchange = () => {
+  creditHint()
+  draw()
+  $('status').textContent = 'Use Import design in Splashcut for '+product.selectedOptions[0].text+'.'
+}
 draw()
 $('export').onclick = () => {
+  if (product.value !== 'Ae') {
+    if (!$('credit').reportValidity()) return
+    const download = document.createElement('a')
+    download.href = canvas.toDataURL('image/png')
+    download.download = 'splashcut-'+product.value+'.png'
+    download.click()
+    $('status').textContent = 'PNG exported with your credit. Import it in Splashcut for '+product.selectedOptions[0].text+'.'
+    return
+  }
   const images = []
   let total = 0
   for (const scale of [1,2,1.5]) {

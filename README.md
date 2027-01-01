@@ -6,22 +6,22 @@
   <a href="https://sparksabhi.github.io/splashcut/#studio"><strong>Make your own</strong></a>
 </p>
 
-The first thing you see when you sit down to animate could be a train by the sea, a midnight eclipse or a goldfish escaping through a paper scoop. **Splashcut** lets you choose the artwork that greets you when After Effects opens.
+**Splashcut** lets you choose the artwork that greets you when After Effects opens. The Windows app also has **experimental support for Photoshop, Premiere Pro and Illustrator**. Each design adapts to the app you choose.
 
-Pick a design, choose your After Effects version and type your credit in one window. Click a background swatch to check the transparent edges, or hide the loading text to see just the illustration.
+Choose an app and version, pick a design and enter your credit in one window. Click a background swatch to check the transparent edges. The gallery below shows the After Effects versions.
 
 ![Splashcut for Windows showing August Line, version selection and a live artwork credit](docs/desktop.png)
 
 > [!IMPORTANT]
-> **Windows x64.** The portable app and customized library are unsigned. Windows or your organization may block them. Use **Test compatibility** before applying. Each installation uses its own Adobe DLL and backup. Restore the original before Adobe updates. No Adobe DLLs are distributed.
+> **Windows x64.** The portable app and customized After Effects library are unsigned. Windows or your organization may block them. Use **Test compatibility** before applying. A file check cannot guarantee that an Adobe app will start or open documents. Restore the original before Adobe updates. No Adobe application binaries or backups are distributed.
 
 ## Get started
 
 1. Download [Splashcut.exe](https://github.com/SparksAbhi/splashcut/releases/latest/download/Splashcut.exe). Check the SHA-256 against the [release files](https://github.com/SparksAbhi/splashcut/releases/latest) and open the app. You can preview designs offline without After Effects.
-2. Click a thumbnail or **Import design** to open a trusted `.splashcut` file. Type a name under **Artwork by**. The preview simulates the English loading screen. The actual text and fonts can vary.
-3. Select your installation. Hover over its path to see the complete location. If your version is missing, click **Browse** and select `AfterFX.exe` or `AfterFXLib.dll` inside **Support Files**.
-4. Click **Test compatibility**. If it passes, close After Effects and any render processes. Click **Apply splash**, verify the path in the confirmation and reopen After Effects. A protected folder may require **Run as administrator**.
-5. To undo the change, close After Effects, choose the same installation and click **Restore original**.
+2. Choose an app next to the Splashcut logo and select a detected version. If it is missing, click **Browse** and select the executable listed below. Hover over the folder to check its full path.
+3. Click a thumbnail and type a name under **Artwork by**. Or use **Import design** with a trusted Studio export for the same app. Only the After Effects preview simulates loading text.
+4. Click **Test compatibility**. If it passes, close the target app and any renders. Click **Apply splash**, verify the path and confirm. Protected folders may require **Run as administrator**.
+5. Reopen the app and check that a document opens. To undo the change, close the app, choose the same installation and click **Restore original**.
 
 ## Pick your opening shot
 
@@ -35,7 +35,18 @@ Pick a design, choose your After Effects version and type your credit in one win
 
 ## Will my version work?
 
-Splashcut checks the Windows registry, the standard Adobe folder and your last successful installation folder. It reads each DLL’s build number. If several versions are present, the app waits for you to pick one.
+Splashcut checks the registry and standard Adobe folders, then reads build numbers. After Effects also remembers the last successful installation folder. If several versions are present, choose one explicitly. A detected version can have an unsupported file layout.
+
+| Windows app | Browse to | Supported file layout |
+| --- | --- | --- |
+| After Effects | `AfterFX.exe` or `AfterFXLib.dll` | Three named PNG resources and the English credit in a compatible library. |
+| Photoshop · experimental | `Photoshop.exe` | `Resources\IconResources.idx` version 1.0 with 368-byte records, one recognized splash key and matching low/high PSIcons archives. |
+| Premiere Pro · experimental | `Adobe Premiere Pro.exe` | `PNG\pr_splash.png` and recognized scale variants. |
+| Illustrator · experimental | `Illustrator.exe` | `ai_cc_splash.png` or `aiccsplash.png` alongside the executable, typically under `Support Files\Contents\Windows`. |
+
+**Experimental means tested on synthetic file sets only.** The three new workflows have passed switch, corruption refusal, rollback and restoration tests. We have yet to verify them in the Adobe apps. Only the recognized layouts above are attempted. PNG sets can include `@3to2x`, `@2x` and `@3x`. Splashcut preserves each detected size. Photoshop retains its original icon bytes and changes the index references for `SplashBackground` or `Splash1080Background`. Application text and overlays may vary.
+
+### After Effects checks
 
 | Windows build | What we verified |
 | --- | --- |
@@ -46,7 +57,7 @@ Splashcut checks the Windows registry, the standard Adobe folder and your last s
 The test checks the original file, writes a design to a temporary copy and reads all three sizes back. It leaves the installation untouched. A passing file test cannot guarantee startup. Beta builds, unrecognized modifications, different image sizes and missing or ambiguous resources are refused.
 
 <details>
-<summary>Use the command menu instead</summary>
+<summary>Use the command menu for After Effects</summary>
 
 Download and extract the [source ZIP](https://github.com/SparksAbhi/splashcut/archive/refs/heads/main.zip). Review the scripts and keep the folder intact. Open **Choose splash.cmd**. Pick **1–7**, choose an installation by number or paste a custom path, then enter your credit and confirm.
 
@@ -64,14 +75,18 @@ Download and extract the [source ZIP](https://github.com/SparksAbhi/splashcut/ar
 
 In [Make your own](https://sparksabhi.github.io/splashcut/#studio), describe a subject in motion, pick an art direction and copy the editable prompt into your preferred image generator. Or draw your own transparent PNG or WebP. A square cutout of at least 1024 pixels works well. Leave a small margin around hair, fabric and particles.
 
-Import the illustration, choose the panel and accent colors, and adjust the scale. Keep the panel dark for the white loading text. Export **one .splashcut file**, then choose **Import design** in the app. The credit preview stays separate so you can reuse the same pack with a different name. Use accurate credits and artwork you have permission to share.
+Select your app in Studio. Import the illustration, choose the panel and accent colors, and adjust the scale. Use accurate credits and artwork you have permission to share.
 
-The studio runs in the browser. It does not upload your file or send the prompt to an AI service. The installer runs locally and stores the selected folder in `%LOCALAPPDATA%\Splashcut\folder.txt`. No account, API key or third-party runtime is required for installation.
+- **After Effects** exports a `.splashcut` pack with three sizes. Enter your credit in the Windows app.
+- **Photoshop, Premiere Pro and Illustrator** export a PNG with your credit included. You can also import a finished landscape PNG close to 3∶2, ideally 1500 × 1000. Splashcut resizes the whole PNG without adding text.
+
+The studio runs in the browser. It does not upload your file or send the prompt to an AI service. The desktop app runs locally and remembers the After Effects folder in `%LOCALAPPDATA%\Splashcut\folder.txt`. No account or API key is required.
 
 ## Restore and troubleshoot
 
-- **Restore original** becomes available after your first switch. Keep `Splashcut.original` and `Splashcut.sha256` in the installation’s Support Files folder. The first is the verified backup. The second records the last switch.
-- **After an Adobe update**, recheck compatibility. When Splashcut verifies a clean, updated installation, the next switch saves that build’s original and keeps any previous backup in a separate `.bak` file.
+- **Photoshop, Premiere Pro and Illustrator** save the files present at first use in a `Splashcut.<size>.original` folder beside the resources. Keep the folder and its `state.txt`. Hashes detect changes to the executable, resources and backup. They cannot establish whether those files were stock before first use. If the app fails to launch, close it and restore the backup. If a restore fails, keep the backup and repair the app through Creative Cloud.
+- **After Effects** uses `Splashcut.original` and `Splashcut.sha256` in Support Files. The first is the verified backup. The second records the last switch.
+- **After an Adobe update**, recheck compatibility. When Splashcut verifies a clean, updated After Effects installation, the next switch saves that build’s original and keeps any previous backup in a separate `.bak` file.
 - **After Effects original needed** can appear if an older tool changed the splash or Splashcut lost its backup history. Use the dialog to select the original Adobe backup for the same build. If you have no backup, reinstall After Effects in Creative Cloud. Select the reinstalled version and retry. A successful recovery keeps a verified original for future switches.
 - **Credit too long** means it exceeds 32 UTF-8 bytes. Some characters take multiple bytes. Control characters, `=` and `$` are reserved. Use a shorter display name if the app clips the line.
 - **Export too large** means the pack exceeds the studio’s size limit. Reduce the art size or simplify fine textures, then export again.
@@ -84,8 +99,11 @@ To build from a reviewed checkout on Windows x64 with .NET Framework 4.8, run th
 
 ```powershell
 .\Build.ps1
+.\tests\Products.ps1
 .\tests\Desktop.ps1 -Original 'D:\Apps\Adobe After Effects 2027\Support Files\AfterFXLib.dll'
 ```
+
+[AdobeFiles.cs](desktop/AdobeFiles.cs) handles Photoshop, Premiere Pro and Illustrator. It checks replacements in memory, stages them beside the originals and rolls back completed replacements if a later step fails. [Products.ps1](tests/Products.ps1) builds disposable fixtures without Adobe files. Format references include [SplashPatch](https://github.com/TheOneCodes/SplashPatch/tree/master/SplashPatchEngine), [PShop](https://github.com/jz5/pshop) and [PSIRM](https://github.com/CoolCat467/PSIRM).
 
 [Splashcut.ps1](Splashcut.ps1) accepts the known pristine 27.0.1.10 hash or an original AfterFXLib.dll with a valid Adobe signature. The installer binds each backup to its SHA-256 and builds from that verified original each time.
 
