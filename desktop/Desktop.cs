@@ -19,7 +19,7 @@ using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Splashcut")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
 namespace Splashcut {
     public class Desktop {
         [DllImport("dwmapi.dll")]
@@ -268,6 +268,27 @@ namespace Splashcut {
             MessageBox.Show(Window, message, "Splashcut", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
+        string ChooseOriginal(string path) {
+            var choice = MessageBox.Show(Window,
+                "Splashcut couldn’t verify an original Adobe file for the selected After Effects installation.\n\n" +
+                "If you saved the original before customizing the splash, choose Yes to select that file. " +
+                "Splashcut will check that it belongs to this exact build.\n\n" +
+                "If you don’t have a backup, open Adobe Creative Cloud, reinstall After Effects, then select the reinstalled version in Splashcut.\n\n" +
+                "Choose an original file now?",
+                "After Effects original needed", MessageBoxButton.YesNo, MessageBoxImage.Information, MessageBoxResult.No);
+            if (choice != MessageBoxResult.Yes) return null;
+            string folder = Path.GetDirectoryName(path);
+            string existing = Path.Combine(folder, "Splashcut.original");
+            var file = new OpenFileDialog {
+                Title = "Choose your original After Effects backup",
+                InitialDirectory = File.Exists(existing) ? folder : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                FileName = File.Exists(existing) ? "Splashcut.original" : "",
+                Filter = "After Effects backups|*.dll;*.original;*.bak|All files|*.*",
+                CheckFileExists = true
+            };
+            return file.ShowDialog(Window) == true ? file.FileName : null;
+        }
+
         async void Run(bool restore, bool test) {
             string path = selected;
             string name = credit.Text.Trim();
@@ -284,7 +305,18 @@ namespace Splashcut {
             }
             SetBusy(true, test ? "Testing a temporary copy…" : restore ? "Restoring original…" : "Applying and verifying…");
             try {
-                await Task.Run(() => Installer.Execute(path, id, name, images, test));
+                string original = null;
+                try {
+                    await Task.Run(() => Installer.Execute(path, id, name, images, test));
+                } catch (OriginalRequiredException) {
+                    Status("Choose your original backup or reinstall After Effects in Creative Cloud.", accent);
+                    original = ChooseOriginal(path);
+                    if (original == null) return;
+                }
+                if (original != null) {
+                    SetBusy(true, test ? "Checking your original on a temporary copy…" : "Verifying your original and applying the change…");
+                    await Task.Run(() => Installer.Execute(path, id, name, images, test, original));
+                }
                 Update();
                 Status(test ? "Test passed. The installation is unchanged." :
                     restore ? "Original verified and restored." : "Splash applied and verified. Open After Effects to see it.",

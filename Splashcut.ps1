@@ -5,6 +5,7 @@ param(
     [string]$Design,
     [string]$Credit = 'Splashcut',
     [string]$Pack,
+    [string]$OriginalPath,
     [switch]$List,
     # Desktop uses the same discovery, input checks and file transaction as the CLI.
     [switch]$Catalog,
@@ -134,13 +135,19 @@ function Select-Installation {
     return $pick
 }
 
+function Require-Original([string]$Message) {
+    throw [System.Management.Automation.ErrorRecord]::new(
+        [InvalidOperationException]::new($Message), 'SplashcutOriginalRequired',
+        [System.Management.Automation.ErrorCategory]::InvalidData, $null)
+}
+
 function Assert-Original([string]$File, [string]$Hash) {
     if ($Hash -eq $knownStock) { return }
     $meta = [Diagnostics.FileVersionInfo]::GetVersionInfo($File)
     $signature = Get-AuthenticodeSignature -LiteralPath $File
     if ($meta.OriginalFilename -ne 'AfterFXLib.dll' -or $signature.Status -ne 'Valid' -or
         $signature.SignerCertificate.GetNameInfo('SimpleName',$false) -notin 'Adobe Inc.','Adobe Systems Incorporated') {
-        throw 'Unknown or modified DLL. Select a clean Adobe-signed AfterFXLib.dll or restore the original with the previous tool.'
+        Require-Original 'Unknown or modified DLL. Splashcut needs the original Adobe file for this exact After Effects build.'
     }
 }
 
@@ -227,17 +234,42 @@ foreach ($path in $backup,$marker) {
 $current = Get-Digest $target
 $original = $target
 $stock = $current
-if (Test-Path -LiteralPath $backup) {
+if ($OriginalPath) {
+    $file = Get-Item -LiteralPath $OriginalPath
+    if ($file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Choose an original Adobe file from a local backup.'
+    }
+    $original = $file.FullName
+    $stock = Get-Digest $original
+    $installedInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($target)
+    $originalInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($original)
+    if (!$version -or $version -ne $originalInfo.FileVersion -or
+        $installedInfo.ProductVersion -ne $originalInfo.ProductVersion -or
+        $installedInfo.OriginalFilename -ne 'AfterFXLib.dll') {
+        throw 'That backup does not match the selected After Effects build. Choose the original from the same release and build number.'
+    }
+} elseif (Test-Path -LiteralPath $backup) {
     $stock = Get-Digest $backup
-    if ($current -ne $stock) {
-        if (!(Test-Path -LiteralPath $marker)) { throw 'Missing switch history. Check the original backup.' }
+    $installedIsOriginal = $current -eq $stock
+    if (!$installedIsOriginal) {
+        # A Creative Cloud reinstall can leave a previous Splashcut backup behind.
+        try {
+            Assert-Original $target $current
+            $stock = $current
+            $installedIsOriginal = $true
+        } catch {
+            if ($_.FullyQualifiedErrorId -notlike 'SplashcutOriginalRequired*') { throw }
+        }
+    }
+    if (!$installedIsOriginal) {
+        if (!(Test-Path -LiteralPath $marker)) { Require-Original 'Splashcut found a backup but its switch history is missing.' }
         $history = [IO.File]::ReadAllLines($marker)
-        if ($history.Length -notin 2,3) { throw 'Invalid switch history. Check the original backup.' }
+        if ($history.Length -notin 2,3) { Require-Original 'Splashcut found a backup but its switch history could not be read.' }
         # Older releases wrote only two hashes and accepted exactly one stock build.
         $bound = if ($history.Length -eq 2) { $knownStock } else { $history[2] }
-        if ($bound -ne $stock) { throw 'Original backup failed verification. No changes.' }
+        if ($bound -ne $stock) { Require-Original 'Original backup failed verification.' }
         if ($current -notin $history[0,1] -or $version -ne [Diagnostics.FileVersionInfo]::GetVersionInfo($backup).FileVersion) {
-            throw 'Unknown or modified DLL, or Adobe updated this folder. Check the backup before switching.'
+            Require-Original 'Unknown or modified DLL. It does not match the last Splashcut switch, or the installation was updated.'
         }
         $original = $backup
     }
@@ -284,7 +316,20 @@ try {
     if ((Get-Digest $stage) -ne $expected -or (Get-Digest $target) -ne $current) { throw 'A file changed during preparation.' }
     if ($CheckOnly) { Write-Host '   Checks passed. Installation unchanged.'; return }
     Assert-Closed
-    if (!(Test-Path -LiteralPath $backup)) { [IO.File]::Copy($target,$backup,$false) }
+    if (!(Test-Path -LiteralPath $backup) -or (Get-Digest $backup) -ne $stock) {
+        $stagedBackup = $stage + '.original'
+        try {
+            [IO.File]::Copy($original,$stagedBackup,$false)
+            if ((Get-Digest $stagedBackup) -ne $stock) { throw 'The selected backup changed during recovery.' }
+            if (Test-Path -LiteralPath $backup) {
+                [IO.File]::Replace($stagedBackup,$backup,($backup + '.' + [guid]::NewGuid() + '.bak'))
+            } else {
+                [IO.File]::Move($stagedBackup,$backup)
+            }
+        } finally {
+            if (Test-Path -LiteralPath $stagedBackup) { Remove-Item -LiteralPath $stagedBackup }
+        }
+    }
     if ((Get-Digest $backup) -ne $stock) { throw 'Cannot verify backup.' }
     # Bind both sides of the atomic swap to this installation's original.
     [IO.File]::WriteAllLines($marker,[string[]]@($current,$expected,$stock))

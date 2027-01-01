@@ -73,8 +73,24 @@ try {
     }
     & $script -InstallPath $dir -Design restore -Yes
     Require ((Get-FileHash -LiteralPath $target).Hash -eq $digest)
-    [IO.File]::WriteAllText((Join-Path $dir 'Splashcut.original'),'bad backup')
-    Reject { & $script -InstallPath $dir -Design reze -Yes } 'backup failed'
+    $backup = Join-Path $dir 'Splashcut.original'
+    [IO.File]::WriteAllText($backup,'old backup')
+    & $script -InstallPath $dir -Design reze -CheckOnly
+    Require ((Get-FileHash -LiteralPath $target).Hash -eq $digest)
+    & $script -InstallPath $dir -Design reze -Yes
+    Require ([IO.File]::ReadAllText((Get-ChildItem -LiteralPath $dir -Filter 'Splashcut.original.*.bak').FullName) -eq 'old backup')
+    Require ((Get-FileHash -LiteralPath $backup).Hash -eq $digest)
+    # A previous switcher can leave a customized DLL with no Splashcut history.
+    Remove-Item -LiteralPath $backup,$marker
+    $customHash = (Get-FileHash -LiteralPath $target).Hash
+    Reject { & $script -InstallPath $dir -Design reze -CheckOnly } 'original Adobe file'
+    Reject { & $script -InstallPath $dir -Design wall -OriginalPath $target -CheckOnly } 'original Adobe file'
+    & $script -InstallPath $dir -Design wall -OriginalPath $src -CheckOnly
+    Require ((Get-FileHash -LiteralPath $target).Hash -eq $customHash)
+    Require (!(Test-Path -LiteralPath $backup) -and !(Test-Path -LiteralPath $marker))
+    & $script -InstallPath $dir -Design wall -OriginalPath $src -Yes
+    Require ((Get-FileHash -LiteralPath $backup).Hash -eq $digest)
+    & $script -InstallPath $dir -Design restore -Yes
     Require ((Get-FileHash -LiteralPath $target).Hash -eq $digest)
     [IO.File]::Copy($src,(Join-Path $dir 'Splashcut.original'),$true)
     [IO.File]::WriteAllText($target,'unknown build')
@@ -86,6 +102,7 @@ try {
         $item = Join-Path $dir $f
         if (Test-Path -LiteralPath $item -PathType Leaf) { Remove-Item -LiteralPath $item }
     }
+    Get-ChildItem -LiteralPath $dir -File -Filter 'Splashcut.original.*.bak' | Remove-Item
     [IO.Directory]::Delete($dir)
     [IO.Directory]::Delete($root)
 }

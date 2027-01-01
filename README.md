@@ -71,8 +71,8 @@ The studio runs in the browser. It does not upload your file or send the prompt 
 ## Restore and troubleshoot
 
 - **Restore original** becomes available after your first switch. Keep `Splashcut.original` and `Splashcut.sha256` in the installation’s Support Files folder. The first is the verified backup. The second records the last switch.
-- **After an Adobe update**, a leftover backup can belong to a different build. Keep the two old Splashcut files together in a separate folder after verifying that the updated app has its own clean original. Recheck compatibility.
-- **Unknown DLL or missing backup** means the tool cannot safely build a replacement. Restore your original through the tool that made the previous change, or repair the installation using Adobe’s installer. Never use a DLL from another build.
+- **After an Adobe update**, recheck compatibility. When Splashcut verifies a clean, updated installation, the next switch saves that build’s original and keeps any previous backup in a separate `.bak` file.
+- **After Effects original needed** can appear if an older tool changed the splash or Splashcut lost its backup history. Use the dialog to select the original Adobe backup for the same build. If you have no backup, reinstall After Effects in Creative Cloud. Select the reinstalled version and retry. A successful recovery keeps a verified original for future switches.
 - **Credit too long** means it exceeds 32 UTF-8 bytes. Some characters take multiple bytes. Control characters, `=` and `$` are reserved. Use a shorter display name if the app clips the line.
 - **Export too large** means the pack exceeds the studio’s size limit. Reduce the art size or simplify fine textures, then export again.
 
