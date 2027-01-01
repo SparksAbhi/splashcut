@@ -28,6 +28,10 @@ foreach ($item in $rail.Children) {
     Require ($window.FindName('Title').Text -eq $catalog.Themes[$item.Tag])
     Require ($window.FindName('Art').Source.PixelWidth -eq 1532)
 }
+Click $window.FindName('Next')
+Require ($window.FindName('Title').Text -eq $catalog.Themes['wall'])
+Click $window.FindName('Previous')
+Require ($window.FindName('Title').Text -eq $catalog.Themes['goldfish'])
 foreach ($item in $window.FindName('Swatches').Children) { Click $item }
 $window.FindName('ShowText').IsChecked = $false
 Require ($window.FindName('Overlay').Visibility -eq 'Hidden')
@@ -42,7 +46,12 @@ $view = $window.Content
 $view.Measure([Windows.Size]::new(1134,681))
 $view.Arrange([Windows.Rect]::new(0,0,1134,681))
 $view.UpdateLayout()
-Require ($view.ScrollableHeight -eq 0 -and $rail.ActualHeight -gt 100)
+Require ($window.FindName('ContentScroll').ScrollableHeight -eq 0 -and $rail.ActualHeight -gt 100)
+Click $apply
+Require ($window.FindName('Review').Visibility -eq 'Visible')
+Require ($window.FindName('ReviewPath').Text -eq $source -and !$window.FindName('ContentScroll').IsEnabled)
+Click $window.FindName('Cancel')
+Require ($window.FindName('Review').Visibility -eq 'Collapsed' -and $apply.IsEnabled)
 [Splashcut.Installer]::Execute($source,'august',$field.Text,[Splashcut.Installer]::Pictures('august'),$true)
 if ($Pack) {
     $images = [Splashcut.Installer]::ReadPack((Get-Item -LiteralPath $Pack).FullName)

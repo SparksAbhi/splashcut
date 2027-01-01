@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101012">
 <meta name="description" content="Seven customizable launch screens and a DIY splash maker for compatible Windows versions of After Effects.">
 <title>Splashcut — After Effects splash screens</title>
 <link rel="stylesheet" href="style.css">
@@ -11,33 +12,49 @@
 <body>
 <header><div class="wrap top">
 <a class="brand" href="#gallery"><svg width="36" height="32" viewBox="0 0 36 32" aria-hidden="true"><path d="M12 2h10L10 30H0z"/><path fill="#fc5126" d="M26 2h10L24 30H14z"/></svg>Splashcut</a>
-<nav aria-label="Main"><a href="#gallery">Gallery</a><a href="#studio">Make your own</a><a href="#setup">Setup</a></nav>
-<a class="button" href="https://github.com/SparksAbhi/splashcut/releases/latest/download/Splashcut.exe">Download app <span aria-hidden="true">↓</span></a>
+<nav aria-label="Main"><a href="#gallery">Gallery</a><a href="#studio">Studio</a><a href="#setup">Setup</a></nav>
+<a class="button" href="https://github.com/SparksAbhi/splashcut/releases/latest/download/Splashcut.exe"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> Download<span class="platform"> for Windows</span></a>
 </div></header>
 <main class="wrap">
 <section id="gallery">
-<div class="intro"><span class="tag"><i></i> After Effects &nbsp;/&nbsp; Windows</span><span>Collection 01 &nbsp; — &nbsp; Seven launch screens</span></div>
 <div class="showcase">
-<article class="story">
-<div class="count"><b id="num"></b> &nbsp;/&nbsp; 07 <span></span><strong id="who"></strong></div>
-<h1 id="title"></h1>
-<p id="note"></p>
-<div class="turn"><button id="prev" aria-label="Previous design">←</button><button id="next" aria-label="Next design">→</button><a id="png" download>Save 2× PNG <span aria-hidden="true">↘</span></a></div>
-</article>
-<div class="display">
-<div class="stage" id="stage">
-<div class="screen"><img id="art" width="1532" height="1032" alt=""></div>
-<div class="controls">
-<div class="chips" aria-label="Preview background"><button data-bg="scene">Glow</button><button data-bg="grid">Alpha</button><button data-bg="light">Light</button><button data-bg="dark">Dark</button></div>
-<label><input id="type" type="checkbox" checked> Loading text</label>
+  <div class="backdrop" aria-hidden="true"></div>
+  <article class="story">
+    <div class="tag"><span class="slashes" aria-hidden="true"></span> After Effects splash screens</div>
+    <div id="description">
+      <h1 id="title" aria-live="polite"></h1>
+      <p id="note"></p>
+    </div>
+    <div class="turn">
+      <a id="png" class="button secondary" download><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> Save 2× PNG</a>
+      <a href="#setup">How to install <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+    </div>
+  </article>
+  <div class="display">
+    <div class="stage" id="stage">
+      <div class="screen"><img id="art" width="1532" height="1032" alt="" fetchpriority="high"></div>
+    </div>
+    <div class="controls">
+      <div class="chips" role="group" aria-label="Preview background">
+        <button data-bg="scene" title="Color glow" aria-label="Color glow"></button>
+        <button data-bg="grid" title="Transparency grid" aria-label="Transparency grid"></button>
+        <button data-bg="light" title="Light" aria-label="Light"></button>
+        <button data-bg="dark" title="Dark" aria-label="Dark"></button>
+      </div>
+      <label><input id="type" type="checkbox" checked> Loading text</label>
+    </div>
+  </div>
 </div>
+<div class="collection">
+  <h2>Collection</h2>
+  <div class="count"><b id="num"></b> / 07</div>
+  <button id="prev" aria-label="Previous design"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+  <button id="next" aria-label="Next design"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
 </div>
-</div>
-</div>
-<div class="rail" aria-label="Choose a design"></div>
+<div class="rail" role="group" aria-label="Choose a design"></div>
 </section>
 <section id="studio" hidden>
-<div class="intro"><span class="tag"><i></i> Studio &nbsp;/&nbsp; local canvas</span><span>Import a cutout &nbsp; — &nbsp; Export all three scales</span></div>
+<div class="intro"><span class="tag"><i></i> Design studio</span></div>
 <div class="studio">
 <article>
 <h1>Make your own</h1>
@@ -64,17 +81,17 @@
 <div><label>Ready to paste<textarea rows="8" id="prompt"></textarea></label><button class="button" id="copy">Copy prompt</button> <span id="copied" role="status"></span></div>
 </div>
 </section>
-<div id="byline"><label for="credit">Artwork by</label><input id="credit" maxlength="32" value="Splashcut" autocomplete="off" spellcheck="false"><span id="length">9 / 32 bytes</span><small>Preview only. Enter your credit in the Windows app.</small></div>
+<div id="byline"><label for="credit">Artwork by</label><input id="credit" maxlength="32" value="Splashcut" autocomplete="off" spellcheck="false"><span id="length">9 / 32 bytes</span><small>Preview your credit here, then enter it in the Windows app.</small></div>
 <section id="setup" hidden>
-<div class="intro"><span class="tag"><i></i> Setup &nbsp;/&nbsp; Windows</span><span>Windows x64 &nbsp; — &nbsp; Automatic detection</span></div>
-<div class="setup"><article><h1>Before you launch</h1><p>Use <b>Test compatibility</b> in the Windows app to try your design on a disposable copy. You can preview designs without After Effects.</p>
-<p>We tested switching and restoration on 27.0.1.10 and the resource layout on a customized 25.6.4.3 sample. A file check cannot guarantee startup. Other builds need a compatible layout and a clean Adobe original.</p>
+<div class="intro"><span class="tag"><i></i> Windows setup</span></div>
+<div class="setup"><article><h1>Getting started</h1><p>Use <b>Test compatibility</b> in the Windows app to try your design on a disposable copy. You can preview designs without After Effects.</p>
+<p>We tested switching and restoration on 27.0.1.10 and the resource layout on a customized 25.6.4.3 sample. Other builds need a compatible layout and a clean Adobe original.</p>
 <p>Customizing the splash creates an unsigned local copy of AfterFXLib.dll. An update can replace it, and a managed PC may block it. Restore the original before updating.</p>
-<a href="https://github.com/SparksAbhi/splashcut#readme">Read the source and recovery guide ↗</a></article>
+<a href="https://github.com/SparksAbhi/splashcut#readme">Read the source and recovery guide ↗</a><img class="desktop-shot" src="desktop.png" loading="lazy" alt="Windows app with the splash preview and installation controls"></article>
 <ol>
 <li><h2>Open Splashcut</h2><p>Download the portable Windows app above. It’s unsigned. Check the SHA-256 against the <a href="https://github.com/SparksAbhi/splashcut/releases/latest">release files</a> before opening it.</p></li>
 <li><h2>Pick your design</h2><p>Click a thumbnail or choose <b>Import design</b> for a studio export. Type your name under <b>Artwork by</b> and check the preview.</p></li>
-<li><h2>Choose your version</h2><p>Select a detected build or browse to AfterFX.exe. Test compatibility, close After Effects and render processes, then choose <b>Apply splash</b> and confirm the path. Protected folders may need administrator access.</p></li>
+<li><h2>Choose your version</h2><p>Select a detected build or browse to AfterFX.exe. Test compatibility, close After Effects and render processes, then choose <b>Apply splash</b> and confirm the path. If asked for an original file, select your saved Adobe backup for that build.</p></li>
 <li><h2>Switch back anytime</h2><p>Choose <b>Restore original</b> for the same version. Keep <b>Splashcut.original</b> and <b>Splashcut.sha256</b> in Support Files.</p></li>
 </ol></div>
 </section>

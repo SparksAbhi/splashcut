@@ -12,7 +12,16 @@ const designs = [
 const rail = document.querySelector('.rail')
 const chips = [...document.querySelectorAll('.chips button')]
 const pages = ['gallery','studio','setup']
-let index = 0
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+function reveal(element, distance, duration) {
+  if (reduced.matches || !element.animate) return
+  element.getAnimations().forEach(animation => animation.cancel())
+  element.animate([
+    {opacity: .35, transform: 'translateY('+distance+'px)'},
+    {opacity: 1, transform: 'translateY(0)'}
+  ], {duration, easing: 'cubic-bezier(.2,.7,.2,1)'})
+}
+let index = -1
 function route() {
   const page = pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'gallery'
   for (const name of pages) $(name).hidden = name !== page
@@ -22,6 +31,7 @@ function route() {
     else link.removeAttribute('aria-current')
   }
   window.scrollTo(0,0)
+  if (index >= 0) reveal($(page), 8, 230)
 }
 addEventListener('hashchange', route)
 route()
@@ -36,24 +46,38 @@ designs.forEach(([id,title,,tone],i) => {
   rail.append(btn)
 })
 function show(i) {
-  index = (i+designs.length)%designs.length
+  const target = (i+designs.length)%designs.length
+  if (target === index) return
+  index = target
   const [id,title,who,hue,note] = designs[index]
   $('stage').style.setProperty('--hue',hue)
   $('num').textContent = String(index+1).padStart(2,'0')
   $('title').textContent = title
   $('title').classList.toggle('long',title.length>12)
-  $('who').textContent = who
+  $('title').classList.toggle('compact', id === 'midnight')
+  document.querySelector('.backdrop').style.setProperty('--image','url("art/'+id+'-1x.png")')
+  reveal($('description'), 6, 190)
   $('note').textContent = note
-  $('art').src = $('png').href = 'art/'+id+'-2x.png'
+  const src = 'art/'+id+'-2x.png'
+  $('png').href = src
+  const art = $('art')
+  art.onload = () => {
+    if (index === target) reveal(art.parentElement, 10, 260)
+  }
+  art.src = src
   $('art').alt = title+' splash featuring '+who
   Array.from(rail.children).forEach((b,j) => b.setAttribute('aria-pressed',j===index))
   const b = rail.children[index]
-  if (rail.scrollWidth > rail.clientWidth) rail.scrollLeft += b.getBoundingClientRect().left - rail.getBoundingClientRect().left - (rail.clientWidth-b.clientWidth)/2
+  if (rail.scrollWidth > rail.clientWidth) {
+    const left = b.getBoundingClientRect().left - rail.getBoundingClientRect().left
+    if (left < 0 || left+b.clientWidth > rail.clientWidth)
+      rail.scrollBy({left: left - (rail.clientWidth-b.clientWidth)/2, behavior: reduced.matches ? 'instant' : 'smooth'})
+  }
 }
 $('prev').onclick = () => show(index-1)
 $('next').onclick = () => show(index+1)
 addEventListener('keydown',e => {
-  if ($('gallery').hidden || e.target.matches('input,textarea,select')) return
+  if ($('gallery').hidden || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('input,textarea,select')) return
   if (e.key === 'ArrowRight') show(index+1)
   if (e.key === 'ArrowLeft') show(index-1)
 })
@@ -76,7 +100,7 @@ function previewCredit() {
   const valid = n<=32 && !/[\p{C}=$]/u.test(name)
   field.setCustomValidity(valid?'':'Use up to 32 UTF-8 bytes without control characters, = or $.')
   $('length').textContent = valid ? n+' / 32 bytes' : 'Unsupported credit'
-  $('length').style.color = valid?'':'#ae3115'
+  $('length').style.color = valid?'':'#ff966f'
   document.querySelectorAll('.overlay b').forEach(b => b.textContent = 'Artwork by '+name)
 }
 $('credit').oninput = previewCredit

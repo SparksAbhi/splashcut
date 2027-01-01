@@ -15,11 +15,13 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Splashcut")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 namespace Splashcut {
     public class Desktop {
         [DllImport("dwmapi.dll")]
@@ -46,10 +48,12 @@ namespace Splashcut {
         readonly TextBox credit;
         readonly UniformGrid rail;
         readonly Brush accent, muted, line;
+        readonly GradientStop glowColor = new GradientStop(Colors.Transparent, 0);
         Button active;
         byte[][] pictures;
         string design;
         bool busy;
+        bool restoring;
         string selected { get { return versions.SelectedItem == null ? null : (string)((ComboBoxItem)versions.SelectedItem).Tag; } }
 
         T Find<T>(string name) where T : class { return (T)Window.FindName(name); }
@@ -68,9 +72,26 @@ namespace Splashcut {
             line = (Brush)Window.Resources["Line"];
 
             Backgrounds();
+            Action("Previous").Click += delegate { Step(-1); };
+            Action("Next").Click += delegate { Step(1); };
+            Window.PreviewKeyDown += (s, e) => {
+                if (Find<Grid>("Review").Visibility == Visibility.Visible) {
+                    if (e.Key == Key.Escape) { CloseReview(); e.Handled = true; }
+                    return;
+                }
+                if (busy || credit.IsKeyboardFocusWithin || versions.IsKeyboardFocusWithin ||
+                    versions.IsDropDownOpen || Keyboard.Modifiers != ModifierKeys.None) return;
+                if (e.Key == Key.Left || e.Key == Key.Right) {
+                    Step(e.Key == Key.Left ? -1 : 1);
+                    e.Handled = true;
+                }
+            };
             var overlay = Find<Canvas>("Overlay");
             Find<CheckBox>("ShowText").Unchecked += delegate { overlay.Visibility = Visibility.Hidden; };
-            Find<CheckBox>("ShowText").Checked += delegate { overlay.Visibility = Visibility.Visible; };
+            Find<CheckBox>("ShowText").Checked += delegate {
+                overlay.Visibility = Visibility.Visible;
+                Reveal(overlay, 130);
+            };
             Action("Refresh").Click += delegate { Scan(); };
             Action("Browse").Click += delegate { Browse(); };
             Action("Import").Click += delegate { Import(); };
@@ -80,37 +101,84 @@ namespace Splashcut {
             };
             versions.SelectionChanged += delegate { Update(); };
             credit.TextChanged += delegate { Update(); };
-            credit.GotKeyboardFocus += delegate { credit.SelectAll(); };
-            Action("Apply").Click += delegate { Run(false, false); };
-            Action("Restore").Click += delegate { Run(true, false); };
+            credit.GotKeyboardFocus += delegate {
+                credit.SelectAll();
+                Find<Border>("Field").BorderBrush = accent;
+            };
+            credit.LostKeyboardFocus += delegate {
+                Find<Border>("Field").BorderBrush = Find<TextBlock>("Count").Foreground == muted ? line : accent;
+            };
+            Action("Apply").Click += delegate { Review(false); };
+            Action("Restore").Click += delegate { Review(true); };
+            Action("Cancel").Click += delegate { CloseReview(); };
+            Action("Confirm").Click += delegate {
+                CloseReview();
+                Run(restoring, false);
+            };
             Action("Check").Click += delegate { Run(false, true); };
             Window.Closing += (s, e) => { e.Cancel = busy; };
             Update();
         }
 
+        void Step(int delta) {
+            if (active == null) return;
+            int index = (rail.Children.IndexOf(active) + delta + rail.Children.Count) % rail.Children.Count;
+            var next = (Button)rail.Children[index];
+            next.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (rail.IsKeyboardFocusWithin) next.Focus();
+        }
+
+        static bool Motion { get { return SystemParameters.ClientAreaAnimation && !SystemParameters.HighContrast; } }
+
+        static void Reveal(UIElement element, int duration) {
+            if (!Motion || !element.IsVisible) return;
+            var animation = new DoubleAnimation(.34, 1, TimeSpan.FromMilliseconds(duration)) {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop
+            };
+            element.BeginAnimation(UIElement.OpacityProperty, animation);
+        }
+
+        static Color Tint(string id) {
+            switch (id) {
+                case "wall": return Color.FromRgb(144, 59, 44);
+                case "august": return Color.FromRgb(69, 112, 158);
+                case "velvet": return Color.FromRgb(134, 56, 91);
+                case "midnight": return Color.FromRgb(112, 63, 109);
+                case "reze": return Color.FromRgb(54, 114, 115);
+                case "overdrive": return Color.FromRgb(54, 80, 150);
+                case "goldfish": return Color.FromRgb(34, 100, 140);
+                default: return Color.FromRgb(93, 79, 122);
+            }
+        }
+
         void Backgrounds() {
             var stage = Find<Border>("Stage");
             var list = Find<StackPanel>("Swatches");
-            var glow = new RadialGradientBrush(Color.FromRgb(114, 91, 135), Color.FromRgb(33, 34, 44));
-            glow.RadiusX = .61;
-            glow.RadiusY = .84;
+            var glow = new RadialGradientBrush {
+                Center = new Point(.64,.5), GradientOrigin = new Point(.64,.5), RadiusX = .62, RadiusY = .9
+            };
+            glow.GradientStops.Add(glowColor);
+            glow.GradientStops.Add(new GradientStop(Color.FromRgb(28,28,34), 1));
             var checker = (DrawingBrush)Window.Resources["Checker"];
             var brushes = new Brush[] { glow, checker, Brushes.WhiteSmoke, Brushes.Black };
-            var labels = new[] { "Violet glow", "Transparency grid", "Light", "Black" };
+            var labels = new[] { "Artwork glow", "Transparency grid", "Light", "Black" };
             for (int i = 0; i < brushes.Length; i++) {
                 var brush = brushes[i];
-                var circle = new System.Windows.Shapes.Ellipse { Width = 16, Height = 16, Fill = brush, Stroke = Brushes.DimGray };
+                var circle = new System.Windows.Shapes.Ellipse { Width = 18, Height = 18, Fill = brush, Stroke = Brushes.DimGray };
+                if (brush == glow)
+                    circle.Fill = new LinearGradientBrush(Color.FromRgb(254,151,83), Color.FromRgb(105,43,121), 65);
                 if (brush == checker) {
                     var swatch = checker.Clone();
                     swatch.Viewport = new Rect(0, 0, 8, 8);
                     ((GeometryDrawing)((DrawingGroup)swatch.Drawing).Children[1]).Brush = Brushes.SlateGray;
                     circle.Fill = swatch;
                 }
-                var b = new Button { Padding = new Thickness(3), Margin = new Thickness(2,0,2,0),
+                var b = new Button { Padding = new Thickness(3), Margin = new Thickness(3,0,3,0),
                     Background = Brushes.Transparent, Content = circle, ToolTip = labels[i] };
                 AutomationProperties.SetName(b, labels[i] + " background");
                 b.Click += delegate {
                     foreach (Button other in list.Children) other.BorderBrush = Brushes.Transparent;
+                    if (brush != stage.Background) Reveal(stage, 150);
                     stage.Background = brush;
                     b.BorderBrush = accent;
                 };
@@ -136,30 +204,60 @@ namespace Splashcut {
         }
 
         void Choose(Button tile, string title, string id, byte[][] pack) {
+            if (tile == active) return;
             byte[][] images = pack ?? Installer.Pictures(id);
             Find<Image>("Art").Source = Decode(images[1], 1532);
             Find<TextBlock>("Title").Text = title;
             Find<TextBlock>("Title").ToolTip = title;
+            var oldTint = glowColor.Color;
+            glowColor.Color = Tint(id);
+            var frame = Find<Grid>("Frame");
+            if (active != null && Motion && frame.IsVisible) {
+                glowColor.BeginAnimation(GradientStop.ColorProperty, new ColorAnimation(oldTint, Tint(id),
+                    TimeSpan.FromMilliseconds(230)) { FillBehavior = FillBehavior.Stop });
+                Reveal(frame, 210);
+                Reveal(Find<TextBlock>("Title"), 155);
+            }
             design = id;
             pictures = images;
-            if (active != null) active.BorderBrush = Brushes.Transparent;
+            if (active != null) {
+                active.BorderBrush = Brushes.Transparent;
+                active.Foreground = muted;
+            }
             active = tile;
             active.BorderBrush = accent;
+            active.Foreground = Brushes.White;
             Update();
+        }
+
+        static void Lift(Button tile, double offset) {
+            var shift = tile.RenderTransform as TranslateTransform;
+            if (shift == null) tile.RenderTransform = shift = new TranslateTransform();
+            if (!Motion) { shift.Y = 0; return; }
+            shift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(offset, TimeSpan.FromMilliseconds(145)) {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            });
         }
 
         void AddTile(string title, string id, byte[][] pack = null) {
             var images = pack ?? Installer.Pictures(id);
             var panel = new StackPanel();
+            var tint = Tint(id);
+            var wash = new RadialGradientBrush(tint, Color.FromRgb(34,34,40)) {
+                Center = new Point(.7,.44), GradientOrigin = new Point(.7,.44), RadiusX = .73, RadiusY = .95
+            };
             var thumbnail = new Image { Height = 78, Source = Decode(images[0], 320) };
             RenderOptions.SetBitmapScalingMode(thumbnail, BitmapScalingMode.HighQuality);
-            panel.Children.Add(thumbnail);
+            panel.Children.Add(new Border { Background = wash, CornerRadius = new CornerRadius(6), Child = thumbnail });
             panel.Children.Add(new TextBlock { Text = title, TextAlignment = TextAlignment.Center, FontSize = 12,
-                Margin = new Thickness(0,6,0,0), TextTrimming = TextTrimming.CharacterEllipsis });
-            var button = new Button { Content = panel, Tag = id, ToolTip = title, Margin = new Thickness(4,0,4,0),
+                Margin = new Thickness(0,7,0,0), TextTrimming = TextTrimming.CharacterEllipsis });
+            var button = new Button { Content = panel, Tag = id, ToolTip = title, Margin = new Thickness(5,0,5,0),
+                Background = Brushes.Transparent, Foreground = muted,
                 BorderThickness = new Thickness(2), BorderBrush = Brushes.Transparent, Padding = new Thickness(4) };
             AutomationProperties.SetName(button, title);
             button.Click += delegate { Choose(button, title, id, pack); };
+            button.MouseEnter += delegate { Lift(button, -3); };
+            button.MouseLeave += delegate { Lift(button, 0); };
             if (pack != null && rail.Children.Count > 0 && (string)((Button)rail.Children[rail.Children.Count-1]).Tag == "custom")
                 rail.Children.RemoveAt(rail.Children.Count-1);
             rail.Children.Add(button);
@@ -228,6 +326,8 @@ namespace Splashcut {
         void Status(string message, Brush color = null) {
             var state = Find<TextBlock>("State");
             state.Foreground = color ?? muted;
+            Find<System.Windows.Shapes.Path>("Info").Stroke = state.Foreground;
+            if (state.Text != message) Reveal(state, 130);
             state.Text = message;
             state.ToolTip = message;
         }
@@ -236,7 +336,7 @@ namespace Splashcut {
             string path = selected;
             var folder = Find<TextBlock>("Folder");
             folder.Text = path != null ? Path.GetDirectoryName(path) :
-                versions.Items.Count == 0 ? "No install found. Browse to AfterFX.exe." : "Choose which installation to change.";
+                versions.Items.Count == 0 ? "Click Browse to find AfterFX.exe." : "Choose which installation to change.";
             folder.ToolTip = path;
             string name = credit.Text.Trim();
             int bytes = Encoding.UTF8.GetByteCount(name);
@@ -244,7 +344,7 @@ namespace Splashcut {
             var count = Find<TextBlock>("Count");
             count.Text = bytes + " / 32 bytes";
             count.Foreground = valid ? muted : accent;
-            Find<Border>("Field").BorderBrush = valid ? line : accent;
+            Find<Border>("Field").BorderBrush = valid && !credit.IsKeyboardFocusWithin ? line : accent;
             Find<TextBlock>("Byline").Text = "Artwork by " + name;
             Action("Apply").IsEnabled = Action("Check").IsEnabled = valid && design != null && path != null;
             bool canRestore = path != null && File.Exists(Path.Combine(Path.GetDirectoryName(path), "Splashcut.original"));
@@ -252,12 +352,15 @@ namespace Splashcut {
             Action("Restore").ToolTip = canRestore ? "Restore this installation’s verified backup." : "Available after your first switch.";
             ToolTipService.SetShowOnDisabled(Action("Restore"), true);
             if (!valid) Status("Use 1–32 UTF-8 bytes. Avoid control characters, = and $.", accent);
-            else if (path == null) Status("You can preview any design before choosing an installation.");
-            else Status("Test on a temporary copy. Applying saves a backup for this version.");
+            else if (path == null) Status("Choose your After Effects installation to test or apply this design.");
+            else Status("Test compatibility first. Splashcut saves a backup when you apply.");
         }
 
         void SetBusy(bool value, string message = null) {
             busy = value;
+            var progress = Find<ProgressBar>("Progress");
+            progress.IsIndeterminate = value && Motion;
+            progress.Visibility = value ? Visibility.Visible : Visibility.Hidden;
             Find<Grid>("Workspace").IsEnabled = !value;
             if (message != null) Status(message, accent);
         }
@@ -289,20 +392,36 @@ namespace Splashcut {
             return file.ShowDialog(Window) == true ? file.FileName : null;
         }
 
+        void Review(bool restore) {
+            if (busy || selected == null) return;
+            restoring = restore;
+            Find<TextBlock>("ReviewTitle").Text = restore ? "Restore the Adobe original?" : "Apply this splash screen?";
+            Find<Grid>("Selection").Visibility = restore ? Visibility.Collapsed : Visibility.Visible;
+            Find<TextBlock>("ReviewVersion").Text = versions.Text;
+            Find<TextBlock>("ReviewPath").Text = selected;
+            Find<TextBlock>("ReviewNote").Text = restore
+                ? "Close After Effects and any renders first. Splashcut will restore this version’s verified Adobe backup."
+                : "Close After Effects and any renders first. Splashcut keeps the original for you. The customized DLL will be unsigned.";
+            Action("Confirm").Content = restore ? "Restore original" : "Apply splash";
+            Find<ScrollViewer>("ContentScroll").IsEnabled = false;
+            var review = Find<Grid>("Review");
+            review.Visibility = Visibility.Visible;
+            Action("Cancel").Focus();
+            Reveal(review, 160);
+        }
+
+        void CloseReview() {
+            Find<Grid>("Review").Visibility = Visibility.Collapsed;
+            Find<ScrollViewer>("ContentScroll").IsEnabled = true;
+            Action(restoring ? "Restore" : "Apply").Focus();
+        }
+
         async void Run(bool restore, bool test) {
             string path = selected;
             string name = credit.Text.Trim();
             string id = restore ? "restore" : design;
             byte[][] images = restore ? null : pictures;
             if (busy || path == null) return;
-            if (!test) {
-                string title = restore ? "Restore original" : "Apply splash";
-                string detail = restore ? "Restore the verified Adobe original?" :
-                    "Apply " + Find<TextBlock>("Title").Text + " with the credit “Artwork by " + name +
-                    "”?\n\nThe original will be backed up. The customized DLL will be unsigned.";
-                if (MessageBox.Show(Window, detail + "\n\n" + versions.Text + "\n" + path,
-                        title, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-            }
             SetBusy(true, test ? "Testing a temporary copy…" : restore ? "Restoring original…" : "Applying and verifying…");
             try {
                 string original = null;
