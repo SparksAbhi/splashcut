@@ -1,0 +1,112 @@
+name: Windows beta report
+description: Report one Adobe build, including file-only tests and failures.
+title: "[Compatibility] "
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Follow the beta checklist](https://github.com/SparksAbhi/splashcut/blob/main/BETA.md) and use one report per build. Add the app and build to the title.
+        This is public. No screenshots, installation paths, logs, names, account details, Adobe files or backups.
+        Choose **Not tested** for skipped steps. A file check alone is useful.
+  - type: dropdown
+    id: app
+    attributes:
+      label: Adobe app
+      options:
+        - After Effects
+        - Photoshop
+        - Premiere Pro
+        - Illustrator
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Adobe release year and full build
+      placeholder: "2027 · 27.0.1.10"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Splashcut version
+      placeholder: "1.2.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Windows version, screen scaling and device type
+      placeholder: "Windows 11, 150%, physical PC or virtual desktop"
+    validations:
+      required: true
+  - type: dropdown
+    id: detection
+    attributes:
+      label: Installation selection
+      options: ["Found automatically", "Selected with Browse", "Could not select"]
+    validations:
+      required: true
+  - type: dropdown
+    id: baseline
+    attributes:
+      label: Original launch and document check
+      options: ["Not tested", "Pass", "Fail"]
+    validations:
+      required: true
+  - type: dropdown
+    id: files
+    attributes:
+      label: Test compatibility
+      options: ["Not tested", "Pass", "Fail"]
+    validations:
+      required: true
+  - type: dropdown
+    id: apply
+    attributes:
+      label: Apply splash
+      options: ["Not tested", "Pass", "Fail"]
+    validations:
+      required: true
+  - type: dropdown
+    id: splash
+    attributes:
+      label: Custom splash displayed correctly
+      options: ["Not tested", "Pass", "Fail"]
+    validations:
+      required: true
+  - type: dropdown
+    id: launch
+    attributes:
+      label: Reached the workspace
+      options: ["Not tested", "Pass", "Fail"]
+    validations:
+      required: true
+  - type: dropdown
+    id: document
+    attributes:
+      label: Opened, edited, saved and reopened a test file (include playback for Premiere Pro)
+      options: ["Not tested", "Pass", "Fail"]
+    validations:
+      required: true
+  - type: dropdown
+    id: restore
+    attributes:
+      label: Restored original and reopened the app and test file
+      options: ["Not tested", "Pass", "Fail"]
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Design and observations
+      description: If a step failed, describe the first failure and any recovery steps. Remove private information.
+      placeholder: "August Line. The splash appeared, but the credit was clipped at 150%."
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Public report
+      options:
+        - label: I removed private details and included no files or screenshots.
+          required: true

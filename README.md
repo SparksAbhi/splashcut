@@ -3,7 +3,9 @@
 <p align="center">
   <a href="https://github.com/SparksAbhi/splashcut/releases/latest/download/Splashcut.exe"><strong>Download for Windows</strong></a> &nbsp; · &nbsp;
   <a href="https://sparksabhi.github.io/splashcut/"><strong>Explore the gallery</strong></a> &nbsp; · &nbsp;
-  <a href="https://sparksabhi.github.io/splashcut/#studio"><strong>Make your own</strong></a>
+  <a href="https://sparksabhi.github.io/splashcut/#studio"><strong>Make your own</strong></a> &nbsp; · &nbsp;
+  <a href="#compatibility"><strong>Compatibility</strong></a> &nbsp; · &nbsp;
+  <a href="BETA.md"><strong>Join the beta</strong></a>
 </p>
 
 **Splashcut** lets you choose the artwork that greets you when After Effects opens. The Windows app also has **experimental support for Photoshop, Premiere Pro and Illustrator**. Each design adapts to the app you choose.
@@ -22,6 +24,26 @@ Choose an app and version, pick a design and enter your credit in one window. Cl
 3. Click a thumbnail and type a name under **Artwork by**. Or use **Import design** with a trusted Studio export for the same app. Only the After Effects preview simulates loading text.
 4. Click **Test compatibility**. If it passes, close the target app and any renders. Click **Apply splash**, verify the path and confirm. Protected folders may require **Run as administrator**.
 5. Reopen the app and check that a document opens. To undo the change, close the app, choose the same installation and click **Restore original**.
+
+## Compatibility
+
+[![Windows checks](https://github.com/SparksAbhi/splashcut/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/SparksAbhi/splashcut/actions/workflows/windows.yml) &nbsp; [Live dashboard](https://sparksabhi.github.io/splashcut/#compatibility) · [Test a build](BETA.md) · [Submit a report](https://github.com/SparksAbhi/splashcut/issues/new?template=compatibility.yml) · [All reports](https://github.com/SparksAbhi/splashcut/issues?q=is%3Aissue%20label%3Acompatibility)
+
+Each year summarizes the builds listed below. **Untested** means we need evidence. **Partial** and **Files only** stop short of a complete app test. **Passed** requires a visible custom splash, launch, document check and successful restore on a specific build. **Issue** flags a failure and **Mixed** means successes and failures were both reported.
+
+<!-- dashboard:start -->
+| Windows app | 2024 | 2025 | 2026 | 2027 |
+| --- | :---: | :---: | :---: | :---: |
+| After Effects | Untested | Partial | Untested | Files only |
+| Photoshop | Untested | Untested | Untested | Untested |
+| Premiere Pro | Untested | Untested | Untested | Untested |
+| Illustrator | Untested | Untested | Untested | Untested |
+
+- **After Effects 2025 · 25.6.4.3 · Partial** — Customized DLL, layout checked
+- **After Effects 2027 · 27.0.1.10 · Files only** — Original DLL copy, switch and restore passed
+<!-- dashboard:end -->
+
+Windows checks build Splashcut, exercise the After Effects preview and test simulated resources for the other apps. Only reviewed build evidence changes the table. [What gets tested](BETA.md#how-reports-reach-the-dashboard)
 
 ## Pick your opening shot
 
@@ -44,7 +66,7 @@ Splashcut checks the registry and standard Adobe folders, then reads build numbe
 | Premiere Pro · experimental | `Adobe Premiere Pro.exe` | `PNG\pr_splash.png` and recognized scale variants. |
 | Illustrator · experimental | `Illustrator.exe` | `ai_cc_splash.png` or `aiccsplash.png` alongside the executable, typically under `Support Files\Contents\Windows`. |
 
-**Experimental means tested on synthetic file sets only.** The three new workflows have passed switch, corruption refusal, rollback and restoration tests. We have yet to verify them in the Adobe apps. Only the recognized layouts above are attempted. PNG sets can include `@3to2x`, `@2x` and `@3x`. Splashcut preserves each detected size. Photoshop retains its original icon bytes and changes the index references for `SplashBackground` or `Splash1080Background`. Application text and overlays may vary.
+**Experimental workflows** have passed switch, corruption refusal, rollback and restoration tests on synthetic files. See [Compatibility](#compatibility) for real build results. Only the recognized layouts above are attempted. PNG sets can include `@3to2x`, `@2x` and `@3x`. Splashcut preserves each detected size. Photoshop retains its original icon bytes and changes the index references for `SplashBackground` or `Splash1080Background`. Application text and overlays may vary.
 
 ### After Effects checks
 

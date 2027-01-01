@@ -11,7 +11,7 @@ const designs = [
 ]
 const rail = document.querySelector('.rail')
 const chips = [...document.querySelectorAll('.chips button')]
-const pages = ['gallery','studio','setup']
+const pages = ['gallery','studio','setup','compatibility']
 const product = $('product')
 const requested = new URLSearchParams(location.search).get('app')
 for (const option of product.options) if (option.text === requested) option.selected = true
@@ -33,7 +33,7 @@ let index = -1
 function route() {
   const page = pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'gallery'
   for (const name of pages) $(name).hidden = name !== page
-  $('byline').hidden = page === 'setup'
+  $('byline').hidden = page === 'setup' || page === 'compatibility'
   creditHint()
   for (const link of document.querySelectorAll('nav a')) {
     if (link.hash === '#' + page) link.setAttribute('aria-current','page')

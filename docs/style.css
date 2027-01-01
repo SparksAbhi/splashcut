@@ -143,7 +143,45 @@ input:not([type]),select,textarea,.file {
 .studio h1,.setup h1 { font-size:clamp(40px,4.7vw,70px); margin-top:0 }
 .studio p { font-size:16px }
 .file,.prompt input,.prompt select,#product,textarea { display:block; width:100%; margin:7px 0 18px }
-.app-note { font-size:14px; line-height:1.6; color:#b9b9c2 }
+.app-note { font-size:14px; line-height:1.6; color:#b9b9c2; max-width:none }
+.compat-head,.beta,.evidence li { display:flex; align-items:center; justify-content:space-between; gap:24px }
+.compat-head { margin:36px 0 26px }
+.compat-head h1 { font-size:clamp(37px,5vw,72px); margin:0 }
+#compatibility p { max-width:72ch; font-size:16px; margin:12px 0 0 }
+.ci-link,.beta a,.evidence a { font-size:14px; color:#ffa383 }
+.compat-head .button { flex-shrink:0 }
+.matrix-scroll { overflow:auto; border:1px solid var(--rule); border-radius:16px; background:linear-gradient(120deg,#202025,#17171b 72%) }
+.matrix table { width:100%; border-collapse:collapse; font-size:15px }
+.matrix th,.matrix td { padding:15px 10px; text-align:center; white-space:nowrap }
+.matrix th:first-child { text-align:left; padding-left:24px }
+.matrix thead { color:var(--mute); font-size:14px; background:#10101257 }
+.matrix tbody tr { border-top:1px solid var(--rule) }
+.matrix tbody tr:hover { background:#ffffff05 }
+.app-icon { display:inline-grid; width:34px; height:34px; border-radius:9px; place-items:center; background:#101039; color:#b1a1ff; margin-right:13px; font-size:17px }
+.Ps { background:#071e37; color:#54bcff }
+.Ai { background:#381906; color:#ffae50 }
+.Pr { background:#29173d; color:#db9dff }
+.year { display:none }
+.result { display:inline-flex; align-items:center; gap:7px; font-size:14px; font-weight:600; color:var(--mute) }
+.result::before { content:""; width:7px; height:7px; background:currentColor; border-radius:50% }
+.waiting { font-weight:400 }
+.waiting::before { background:transparent; border:1px solid #85858e }
+.partial,.mixed { color:#ffcf78 }
+.files { color:#85c9ff }
+.passed { color:#73eac3 }
+.issue { color:#ff927f }
+.matrix h2,.beta h2 { font-size:27px; margin:30px 0 14px }
+.evidence { list-style:none; margin:0; padding:0 }
+.evidence li { padding:12px 0; border-top:1px solid var(--rule); font-size:15px }
+.evidence span,.beta li { color:var(--mute) }
+.legend { margin:10px 0 30px }
+.legend summary { color:#ffa383; cursor:pointer; width:fit-content; font-size:15px }
+.beta { padding:30px 0 40px; border-top:1px solid var(--rule); gap:7% }
+.beta > * { flex:1 }
+.beta b { color:var(--ink) }
+.beta li { margin:10px 0 }
+.beta h2 { margin:10px 0 0 }
+#compatibility .beta p { margin-bottom:15px; max-width:50ch }
 .app-note a { color:#ff936d }
 .file { position:relative; text-align:center; border:1.5px dashed #ffffff55; padding-block:22px; font-weight:550 }
 .file input { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer }
@@ -184,18 +222,32 @@ footer { border-top:1px solid var(--rule); padding:24px 0 40px; font-size:13px; 
   .tag { font-size:11px; letter-spacing:1px }
 }
 @media (max-width:850px) {
+  .top { gap:10px }
+  .platform { display:none }
   .showcase { grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) }
   .turn { font-size:13px }
   .turn .button { font-size:13px; padding-inline:10px }
   nav { gap:20px }
 }
 @media (max-width:740px) {
+  .compat-head,.evidence li,.beta { flex-direction:column; align-items:flex-start; gap:14px }
+  .compat-head { margin:26px 0 20px }
+  .evidence li { gap:4px }
+  #compatibility .intro { flex-wrap:wrap; gap:8px }
+  .matrix table,.matrix tbody { display:block }
+  .matrix thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .matrix tbody tr { display:grid; grid-template-columns:repeat(4,1fr); padding:14px 10px; row-gap:10px }
+  .matrix tbody tr:first-child { border:0 }
+  .matrix tbody th:first-child { grid-column:1/-1; padding:0 5px }
+  .matrix td { padding:0 }
+  .result { font-size:12px; gap:4px }
+  .year { display:block; color:#b7b6bd; font-size:12px; font-variant-numeric:tabular-nums }
   .wrap { width:90% }
   .top { flex-wrap:wrap; gap:4px; padding:13px 0 6px }
   .brand { font-size:23px }
   .brand svg { width:25px }
   nav { order:3; width:100%; justify-content:space-between; gap:0 }
-  nav a { padding:12px 8px; font-size:14px }
+  nav a { padding:12px 2px; font-size:14px }
   .platform { display:none }
   .button { font-size:14px; padding-inline:12px }
   .intro { margin:24px 0 16px }
@@ -225,6 +277,9 @@ footer { border-top:1px solid var(--rule); padding:24px 0 40px; font-size:13px; 
   .desktop-shot { margin:18px 0 }
 }
 @media (max-width:365px) {
+  .result { font-size:11px }
+  .result::before { display:none }
+  .compat-head h1 { font-size:34px }
   .turn,.controls { gap:8px }
   .turn a+a svg { display:none }
   .brand { gap:6px; font-size:21px }

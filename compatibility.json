@@ -1,0 +1,4 @@
+[
+  { "app": "After Effects", "year": 2025, "build": "25.6.4.3", "result": "partial", "sample": "Customized DLL, layout checked" },
+  { "app": "After Effects", "year": 2027, "build": "27.0.1.10", "result": "files", "sample": "Original DLL copy, switch and restore passed" }
+]

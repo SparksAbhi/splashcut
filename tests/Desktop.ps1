@@ -1,5 +1,9 @@
 # Run using Windows PowerShell -STA after Build.ps1. No live window or writes to Adobe.
-param([Parameter(Mandatory=$true)][string]$Original, [string]$Pack)
+param(
+    [Parameter(Mandatory=$true,ParameterSetName='Installed')][string]$Original,
+    [Parameter(ParameterSetName='Installed')][string]$Pack,
+    [Parameter(Mandatory=$true,ParameterSetName='Preview')][switch]$PreviewOnly
+)
 $ErrorActionPreference = 'Stop'
 function Require($ok) { if (!$ok) { throw "Desktop test failed at $((Get-PSCallStack)[1].ScriptLineNumber)" } }
 function Click($item) { $item.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent)) }
@@ -10,8 +14,13 @@ Require ($assembly.GetManifestResourceNames().Count -eq 23)
 $gui = [Splashcut.Desktop]::new()
 $window = $gui.Window
 $catalog = [Splashcut.Installer]::Catalog()
-$source = (Get-Item -LiteralPath $Original).FullName
-$hash = (Get-FileHash -LiteralPath $source).Hash
+if ($PreviewOnly) {
+    # Only the version picker reads this stand-in. Never pass it to the installer.
+    $source = (Get-Process -Id $PID).Path
+} else {
+    $source = (Get-Item -LiteralPath $Original).FullName
+    $hash = (Get-FileHash -LiteralPath $source).Hash
+}
 $gui.Populate($catalog.Themes, [string[]]@())
 $apply = $window.FindName('Apply')
 Require (!$apply.IsEnabled)
@@ -52,6 +61,10 @@ Require ($window.FindName('Review').Visibility -eq 'Visible')
 Require ($window.FindName('ReviewPath').Text -eq $source -and !$window.FindName('ContentScroll').IsEnabled)
 Click $window.FindName('Cancel')
 Require ($window.FindName('Review').Visibility -eq 'Collapsed' -and $apply.IsEnabled)
+if ($PreviewOnly) {
+    'After Effects preview, selection, credit and review passed. Adobe library checks skipped.'
+    return
+}
 [Splashcut.Installer]::Execute($source,'august',$field.Text,[Splashcut.Installer]::Pictures('august'),$true)
 if ($Pack) {
     $images = [Splashcut.Installer]::ReadPack((Get-Item -LiteralPath $Pack).FullName)

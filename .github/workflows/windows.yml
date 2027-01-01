@@ -1,0 +1,30 @@
+name: Windows checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check both compatibility dashboards
+        run: node tools/dashboard.mjs --check
+      - name: Build the Windows desktop app
+        run: .\Build.ps1
+      - name: After Effects preview and controls (no Adobe DLL)
+        run: powershell.exe -NoProfile -STA -File .\tests\Desktop.ps1 -PreviewOnly
+      - name: Photoshop, Premiere Pro and Illustrator simulated installations
+        run: powershell.exe -NoProfile -STA -File .\tests\Products.ps1

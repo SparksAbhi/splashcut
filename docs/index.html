@@ -12,7 +12,7 @@
 <body>
 <header><div class="wrap top">
 <a class="brand" href="#gallery"><svg width="36" height="32" viewBox="0 0 36 32" aria-hidden="true"><path d="M12 2h10L10 30H0z"/><path fill="#fc5126" d="M26 2h10L24 30H14z"/></svg>Splashcut</a>
-<nav aria-label="Main"><a href="#gallery">Gallery</a><a href="#studio">Studio</a><a href="#setup">Setup</a></nav>
+<nav aria-label="Main"><a href="#gallery">Gallery</a><a href="#studio">Studio</a><a href="#setup">Setup</a><a href="#compatibility">Compatibility</a></nav>
 <a class="button" href="https://github.com/SparksAbhi/splashcut/releases/latest/download/Splashcut.exe"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> Download<span class="platform"> for Windows</span></a>
 </div></header>
 <main class="wrap">
@@ -52,7 +52,7 @@
   <button id="next" aria-label="Next design"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
 </div>
 <div class="rail" role="group" aria-label="Choose a design"></div>
-<p class="app-note">All seven designs adapt to your app in Splashcut for Windows. <a href="#setup">Photoshop, Premiere Pro and Illustrator support is experimental ↗</a></p>
+<p class="app-note">All seven designs adapt to your app in Splashcut for Windows. <a href="#compatibility">Check compatibility and join the beta ↗</a></p>
 </section>
 <section id="studio" hidden>
 <div class="intro"><span class="tag"><i></i> Design studio</span></div>
@@ -88,7 +88,7 @@
 <div class="intro"><span class="tag"><i></i> Windows setup</span></div>
 <div class="setup"><article><h1>Getting started</h1><p>Preview designs offline. Choose your app in the top bar, then select a version. Support depends on the files in each installation.</p>
 <p><b>After Effects</b> uses a custom, unsigned AfterFXLib.dll. We tested switching and restoration on a copy of build 27.0.1.10 and inspected a customized 25.6.4.3 sample.</p>
-<p><b>Photoshop, Premiere Pro and Illustrator</b> are experimental. We tested sample file layouts only. Photoshop uses indexed icon archives. Premiere Pro and Illustrator use separate PNGs on compatible builds.</p>
+<p><b>Photoshop, Premiere Pro and Illustrator</b> are experimental. <a href="#compatibility">See tested builds</a>. Photoshop uses indexed icon archives. Premiere Pro and Illustrator use separate PNGs on compatible builds.</p>
 <a href="https://github.com/SparksAbhi/splashcut#readme">Read the source and recovery guide ↗</a><img class="desktop-shot" src="desktop.png" loading="lazy" alt="Windows app with the splash preview and installation controls"></article>
 <ol>
 <li><h2>Open Splashcut</h2><p>Download the portable Windows app above. It’s unsigned. Check the SHA-256 against the <a href="https://github.com/SparksAbhi/splashcut/releases/latest">release files</a> before opening it.</p></li>
@@ -96,6 +96,51 @@
 <li><h2>Check your version</h2><p>If the version is missing, browse to its executable. Run <b>Test compatibility</b>, close the target app and its renders, then choose <b>Apply splash</b> and confirm the path. Open the app and try a document.</p></li>
 <li><h2>Switch back anytime</h2><p>Keep the backups beside your resources. Close the app and use <b>Restore original</b> on the same installation before updating Adobe.</p></li>
 </ol></div>
+</section>
+<section id="compatibility" hidden>
+  <div class="intro">
+    <span class="tag"><span class="slashes" aria-hidden="true"></span> Windows x64 · Community beta</span>
+    <a class="ci-link" href="https://github.com/SparksAbhi/splashcut/actions/workflows/windows.yml">Windows checks ↗</a>
+  </div>
+  <div class="compat-head">
+    <div><h1>Compatibility</h1>
+      <p>Find your app and release year. Each result covers only the builds listed below.</p>
+    </div>
+    <a class="button" href="https://github.com/SparksAbhi/splashcut/issues/new?template=compatibility.yml">Report a test &nbsp; ↗</a>
+  </div>
+  <div class="matrix">
+<!-- dashboard:start -->
+<div class="matrix-scroll" tabindex="0" role="region" aria-label="Results by application and release year">
+<table aria-label="Reviewed Windows build results">
+<thead><tr><th scope="col">Application</th><th scope="col">2024</th><th scope="col">2025</th><th scope="col">2026</th><th scope="col">2027</th></tr></thead>
+<tbody>
+<tr><th scope="row"><span aria-hidden="true" class="app-icon Ae">Ae</span>After Effects</th><td><span class="year" aria-hidden="true">2024</span><span class="result waiting">Untested</span></td><td><span class="year" aria-hidden="true">2025</span><span class="result partial">Partial</span></td><td><span class="year" aria-hidden="true">2026</span><span class="result waiting">Untested</span></td><td><span class="year" aria-hidden="true">2027</span><span class="result files">Files only</span></td></tr>
+<tr><th scope="row"><span aria-hidden="true" class="app-icon Ps">Ps</span>Photoshop</th><td><span class="year" aria-hidden="true">2024</span><span class="result waiting">Untested</span></td><td><span class="year" aria-hidden="true">2025</span><span class="result waiting">Untested</span></td><td><span class="year" aria-hidden="true">2026</span><span class="result waiting">Untested</span></td><td><span class="year" aria-hidden="true">2027</span><span class="result waiting">Untested</span></td></tr>
+<tr><th scope="row"><span aria-hidden="true" class="app-icon Pr">Pr</span>Premiere Pro</th><td><span class="year" aria-hidden="true">2024</span><span class="result waiting">Untested</span></td><td><span class="year" aria-hidden="true">2025</span><span class="result waiting">Untested</span></td><td><span class="year" aria-hidden="true">2026</span><span class="result waiting">Untested</span></td><td><span class="year" aria-hidden="true">2027</span><span class="result waiting">Untested</span></td></tr>
+<tr><th scope="row"><span aria-hidden="true" class="app-icon Ai">Ai</span>Illustrator</th><td><span class="year" aria-hidden="true">2024</span><span class="result waiting">Untested</span></td><td><span class="year" aria-hidden="true">2025</span><span class="result waiting">Untested</span></td><td><span class="year" aria-hidden="true">2026</span><span class="result waiting">Untested</span></td><td><span class="year" aria-hidden="true">2027</span><span class="result waiting">Untested</span></td></tr>
+</tbody></table></div>
+<h2>Build details</h2>
+<ul class="evidence">
+<li><strong>After Effects 2025 · 25.6.4.3 · Partial</strong><span>Customized DLL, layout checked</span></li>
+<li><strong>After Effects 2027 · 27.0.1.10 · Files only</strong><span>Original DLL copy, switch and restore passed</span></li>
+</ul>
+<!-- dashboard:end -->
+  </div>
+  <details class="legend"><summary>What counts as a pass?</summary>
+    <p><b>Passed</b> requires the custom splash, startup, document test and restore to work. <b>Files only</b> covers the resource switch and restore. <b>Partial</b> covers a limited check. <b>Untested</b> means no reviewed result yet. <b>Issue</b> means a failure, and <b>Mixed</b> means both passes and failures.</p>
+    <p>Automated Windows checks build the app, test preview controls and simulate Adobe files. They cannot confirm an Adobe app launches.</p>
+  </details>
+  <div class="beta">
+    <div><span class="tag">Community beta</span><h2>Test one build</h2>
+      <p>Already have one of these apps? A file check is enough to help. Keep paths, account details, screenshots and Adobe files out of public reports.</p>
+      <a href="https://github.com/SparksAbhi/splashcut/blob/main/BETA.md">Read the checklist ↗</a> &nbsp; · &nbsp; <a href="https://github.com/SparksAbhi/splashcut/issues?q=is%3Aissue%20label%3Acompatibility">View reports ↗</a>
+    </div>
+    <ol>
+      <li><b>Record your version.</b> Check Help → About and make sure a disposable project opens.</li>
+      <li><b>Try Test compatibility.</b> Select your build in Splashcut. This leaves your installation unchanged. Stop if it fails.</li>
+      <li><b>Share your result.</b> Mark skipped steps as “Not tested”. Only try the optional launch test on a backed-up installation you can repair.</li>
+    </ol>
+  </div>
 </section>
 <noscript>Enable JavaScript for the gallery or use the Windows app.</noscript>
 </main>
